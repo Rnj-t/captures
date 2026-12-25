@@ -2,7 +2,7 @@
 
 Une petite app macOS pour prendre, ranger et retrouver ses captures d'écran, dans une interface flottante en Liquid Glass.
 
-> **État : conception.** Ce dépôt ne contient pas encore de code.
+> **État : début du développement.** La capsule flottante s'affiche ; la capture n'est pas encore disponible.
 
 ## Ce que l'app fera
 
@@ -17,7 +17,15 @@ Le texte des images est lu sur le Mac, sans envoi en ligne.
 ## Prérequis
 
 - macOS 26 ou plus récent
-- Xcode 26 pour compiler
+- Xcode 26 ou plus récent pour compiler
+
+## Essayer
+
+```bash
+scripts/construire.sh && open build/Captures.app
+```
+
+Un clic droit sur la capsule permet de quitter.
 
 ## Documentation
 

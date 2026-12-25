@@ -23,14 +23,12 @@ final class PanneauVerre: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 
-    #if !VERRE_SYSTEME
     /// macOS ne dessine le vrai Liquid Glass que dans une fenêtre d'apparence active ;
     /// ailleurs, il le remplace par un simple flou. Ce panneau n'est jamais actif, donc on
     /// répond oui à la place d'AppKit. La méthode est privée : si Apple la retire, le verre
     /// redevient flou sans autre effet, et `PanneauVerreTests` le signale.
     @objc(_hasActiveAppearance)
     func aApparenceActive() -> Bool { true }
-    #endif
 }
 
 /// Accepte le premier clic, même quand une autre app est active.
