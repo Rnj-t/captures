@@ -1,6 +1,6 @@
 # Décisions de conception
 
-Les identifiants `OTOP-…` renvoient aux tickets du projet Linear « Captures ».
+Les identifiants `CAP-…` renvoient aux tickets du projet Linear « Captures ».
 
 ## Décidé
 
@@ -8,29 +8,29 @@ Décisions prises le 25 décembre 2026.
 
 | Sujet | Décision | Ticket |
 |---|---|---|
-| Plateforme | Mac uniquement, macOS 26 minimum | OTOP-159 |
-| Technologie | Swift natif | OTOP-159 |
-| Style | Propre à l'app, en Liquid Glass | OTOP-159, OTOP-177 |
-| Capture | L'app capture elle-même l'écran | OTOP-162 |
-| Raccourci | `⇧⌘2`, modifiable dans les réglages | OTOP-162, OTOP-175 |
-| Dossier | Choisi au premier lancement | OTOP-171 |
-| Copie automatique | Réglable, désactivée au départ, jamais pour AirDrop | OTOP-170 |
-| AirDrop | Les images reçues de l'iPhone rejoignent les captures | OTOP-173, OTOP-174 |
-| Photos HEIC | Original conservé, copie en JPEG | OTOP-174 |
-| Apparence | Auto (suit le Mac), Clair ou Sombre | OTOP-176 |
-| Suppression | Vers la corbeille du Mac | OTOP-166 |
-| Quitter | Clic droit sur la capsule, ou depuis les réglages | OTOP-182 |
-| Désinstallation | Complète, vérifiée élément par élément | OTOP-179, OTOP-180 |
-| Signature | Locale, sans compte Apple Developer payant | OTOP-178 |
+| Plateforme | Mac uniquement, macOS 26 minimum | CAP-1 |
+| Technologie | Swift natif | CAP-1 |
+| Style | Propre à l'app, en Liquid Glass | CAP-1, CAP-19 |
+| Capture | L'app capture elle-même l'écran | CAP-4 |
+| Raccourci | `⇧⌘2`, modifiable dans les réglages | CAP-4, CAP-17 |
+| Dossier | Choisi au premier lancement | CAP-13 |
+| Copie automatique | Réglable, désactivée au départ, jamais pour AirDrop | CAP-12 |
+| AirDrop | Les images reçues de l'iPhone rejoignent les captures | CAP-15, CAP-16 |
+| Photos HEIC | Original conservé, copie en JPEG | CAP-16 |
+| Apparence | Auto (suit le Mac), Clair ou Sombre | CAP-18 |
+| Suppression | Vers la corbeille du Mac | CAP-8 |
+| Quitter | Clic droit sur la capsule, ou depuis les réglages | CAP-24 |
+| Désinstallation | Complète, vérifiée élément par élément | CAP-21, CAP-22 |
+| Signature | Locale, sans compte Apple Developer payant | CAP-20 |
 
 ## À vérifier sur un vrai Mac
 
 Ces points peuvent changer la conception. Ils passent en premier.
 
-1. **Le verre reste-t-il net quand l'app n'a pas le focus ?** Des développeurs [signalent un simple flou](https://www.hackingwithswift.com/forums/swiftui/glasseffect-in-floating-window-panel/30067) dans un panneau flottant (OTOP-159).
-2. **Une image reçue par AirDrop est-elle reconnaissable ?** L'app compte sur la marque laissée sur le fichier ; les sources trouvées datent surtout de 2020 (OTOP-160).
-3. **Combien de mémoire l'app utilise-t-elle ?** Les seuils seront fixés à partir des mesures (OTOP-181).
-4. **À quelle fréquence macOS redemande-t-il l'autorisation d'écran ?** Depuis macOS 15, ce peut être [chaque mois](https://tidbits.com/2024/08/19/apple-reduces-excessive-sequoia-permission-requests-shifts-to-monthly/) (OTOP-163).
+1. **Le verre reste-t-il net quand l'app n'a pas le focus ?** Des développeurs [signalent un simple flou](https://www.hackingwithswift.com/forums/swiftui/glasseffect-in-floating-window-panel/30067) dans un panneau flottant (CAP-1).
+2. **Une image reçue par AirDrop est-elle reconnaissable ?** L'app compte sur la marque laissée sur le fichier ; les sources trouvées datent surtout de 2020 (CAP-2).
+3. **Combien de mémoire l'app utilise-t-elle ?** Les seuils seront fixés à partir des mesures (CAP-23).
+4. **À quelle fréquence macOS redemande-t-il l'autorisation d'écran ?** Depuis macOS 15, ce peut être [chaque mois](https://tidbits.com/2024/08/19/apple-reduces-excessive-sequoia-permission-requests-shifts-to-monthly/) (CAP-5).
 
 ## Limites connues
 

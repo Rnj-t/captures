@@ -20,7 +20,7 @@ final class Modele {
     init() {
         let reglages = UserDefaults.standard
         coin = reglages.string(forKey: "coin").flatMap(Coin.init) ?? .basDroite
-        // Le choix du dossier arrive avec OTOP-171. D'ici là : Images/Captures.
+        // Le choix du dossier arrive avec CAP-13. D'ici là : Images/Captures.
         dossier = reglages.string(forKey: "dossier").map { URL(filePath: $0, directoryHint: .isDirectory) }
             ?? .picturesDirectory.appending(path: "Captures", directoryHint: .isDirectory)
     }

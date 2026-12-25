@@ -25,7 +25,7 @@ struct CapsuleVue: View {
     var body: some View {
         GlassEffectContainer {
             HStack(spacing: Mesures.ecart) {
-                // La capture arrive avec OTOP-162.
+                // La capture arrive avec CAP-4.
                 Button {} label: {
                     Image(systemName: "plus.viewfinder")
                         .font(.system(size: 20, weight: .medium))
@@ -102,7 +102,7 @@ private struct PileVignettes: View {
     }
 }
 
-/// Emplacement du plateau. Son contenu arrive avec OTOP-166.
+/// Emplacement du plateau. Son contenu arrive avec CAP-8.
 struct PlateauVue: View {
     let modele: Modele
 
