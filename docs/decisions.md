@@ -19,6 +19,7 @@ Décisions prises le 25 décembre 2026.
 | AirDrop | Les images reçues de l'iPhone rejoignent les captures | CAP-15, CAP-16 |
 | Photos HEIC | Original conservé, copie en JPEG | CAP-16 |
 | Apparence | Auto (suit le Mac), Clair ou Sombre | CAP-18 |
+| Teinte du verre | Aucune au départ ; six couleurs au choix, à intensité limitée | CAP-26 |
 | Suppression | Vers la corbeille du Mac | CAP-8 |
 | Quitter | Clic droit sur la capsule, ou depuis les réglages | CAP-24 |
 | Désinstallation | Complète, vérifiée élément par élément | CAP-21, CAP-22 |
