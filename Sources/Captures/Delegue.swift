@@ -6,7 +6,7 @@ final class Delegue: NSObject, NSApplicationDelegate {
     private let miseAJour = MiseAJour()
     private let autorisation = Autorisation()
     private lazy var explication = AutorisationControleur(autorisation: autorisation)
-    private lazy var capture = Capture(
+    private lazy var capture: Capture = Capture(
         dossier: modele.dossier, autorisation: autorisation, expliquer: { [weak self] in self?.explication.ouvrir() },
         enregistree: { [weak self] url in
             // Une nouvelle visée a déjà commencé : la carte gênerait.
