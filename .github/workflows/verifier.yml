@@ -1,0 +1,29 @@
+name: Vérifier
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version && sw_vers
+      - name: Tests
+        run: swift test
+      - name: Rendu sans correctif, pour comparer
+        run: scripts/construire.sh -Xswiftc -DVERRE_SYSTEME && scripts/rendu.sh sans-correctif
+      - name: Rendu de l'app
+        run: scripts/construire.sh && scripts/rendu.sh app && scripts/rendu.sh app-haut-gauche hautGauche
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rendu
+          path: build/rendu
+          if-no-files-found: ignore
