@@ -17,6 +17,7 @@ enum Mesures {
 
 struct CapsuleVue: View {
     let modele: Modele
+    let miseAJour: MiseAJour
     let basculer: () -> Void
     let glisser: () -> Void
     let deposer: () -> Void
@@ -62,6 +63,12 @@ struct CapsuleVue: View {
                 .onEnded { _ in deposer() }
         )
         .contextMenu {
+            Text("Version \(MiseAJour.version) (\(MiseAJour.numero))")
+            if miseAJour.possible {
+                Button(miseAJour.libelle) { miseAJour.chercher() }
+                    .disabled(miseAJour.etat == .recherche)
+            }
+            Divider()
             Button("Quitter Captures") { NSApplication.shared.terminate(nil) }
         }
         .padding(Mesures.ombre)

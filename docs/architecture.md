@@ -36,6 +36,23 @@ Aucune dépendance externe n'est prévue.
 - L'index et les vignettes peuvent être reconstruits à partir des images.
 - Tout fichier créé par l'app hors de ce dossier doit être ajouté à la désinstallation dans la même modification.
 
+Fichiers créés hors du dossier des captures, à supprimer à la désinstallation :
+
+- `~/Library/Preferences/io.github.rnj-t.captures.plist` : les réglages ;
+- `~/Library/Application Support/Captures` : les mises à jour téléchargées ;
+- `~/Library/Logs/Captures.log` : le journal.
+
+## Livraison
+
+La méthode vient de [Presse-papiers](https://github.com/Rnj-t/presse-papiers-macos).
+
+1. Chaque envoi sur une branche est testé, construit et essayé sur une machine macOS de GitHub.
+2. Chaque envoi sur `main` publie en plus une version numérotée, comme `v0.1.0-57`.
+3. L'app installée cherche une nouvelle version environ toutes les six heures. macOS choisit le moment, sans minuteur dans l'app.
+4. Elle vérifie l'empreinte et la signature du fichier, se ferme, est remplacée, puis se relance. Si la nouvelle version ne démarre pas, l'ancienne est remise en place.
+
+Pour publier, il faut une seule fois lancer `scripts/creer-certificat.sh` sur un Mac, puis coller le résultat dans le secret `CERTIFICAT` de l'environnement GitHub « publication », réservé à `main`. Sans ce secret, rien n'est publié.
+
 ## Signature
 
-Toujours signer avec le même certificat auto-signé. Une signature « ad hoc » change à chaque version, et macOS redemande alors l'accès à l'écran ([exemple](https://github.com/agentes-chat/agentes-chat/issues/2288)). Le certificat et sa clé ne vont jamais dans ce dépôt.
+Toujours signer avec le même certificat auto-signé. Une signature « ad hoc » change à chaque version, et macOS redemande alors l'accès à l'écran ([exemple](https://github.com/agentes-chat/agentes-chat/issues/2288)). Le certificat et sa clé ne vont jamais dans ce dépôt. L'original reste dans `~/Library/Application Support/Captures-signature` : le garder, car une app installée refuse une mise à jour signée autrement.

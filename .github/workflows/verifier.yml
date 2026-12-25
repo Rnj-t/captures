@@ -3,39 +3,107 @@ name: Vérifier
 on:
   push:
     branches: [main, "claude/**"]
+    # La documentation ne change pas l'app : inutile de publier une version.
+    paths-ignore: ["**.md"]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: verifier-${{ github.ref }}
+  # Sur main, ne jamais couper une publication en cours.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  NUMERO: ${{ github.run_number }}
+
 jobs:
-  macos:
+  # Construit et essaie l'app avec un certificat jetable, sans accès au vrai certificat ni à l'écriture dans le dépôt.
+  app:
     runs-on: macos-26
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - run: swift --version && sw_vers
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
       - name: Tests
         run: swift test
-      - name: App pour Mac Apple silicon et Intel
-        run: |
-          scripts/construire.sh --arch arm64 --arch x86_64
-          lipo -archs build/Captures.app/Contents/MacOS/Captures
-          # ditto garde les droits d'exécution, que le dépôt de fichiers de GitHub efface.
-          mkdir -p build/livraison
-          ditto -c -k --keepParent build/Captures.app build/livraison/Captures.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Captures-app
-          path: build/livraison/Captures.zip
+      - name: Préparer un certificat jetable
+        run: scripts/importer-certificat.sh
+      - name: Construire l'app pour Mac Apple silicon et Intel
+        run: scripts/construire.sh --arch arm64 --arch x86_64
       # Contrôle les gestes, le focus et la mémoire. L'aspect du verre se juge sur un vrai Mac.
-      - name: Gestes
+      - name: Essayer les gestes
         run: |
           scripts/rendu.sh plateau image clic
           scripts/rendu.sh glisser image glisser
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - name: Essayer la mise à jour
+        run: scripts/essayer-mise-a-jour.sh
+      # En zip : sinon, les droits d'exécution se perdent.
+      - run: ditto -c -k --keepParent build/Captures.app build/a-signer.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app
+          path: build/a-signer.zip
+          overwrite: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
         with:
           name: rendu
           path: build/rendu
           if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
+
+  # Seulement sur main, et si tout a réussi : les apps installées se mettent à jour vers cette version.
+  publier:
+    needs: app
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 10
+    environment: publication
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: app
+          path: build
+      - name: Préparer la signature
+        id: signature
+        run: scripts/importer-certificat.sh
+        env:
+          CERTIFICAT: ${{ secrets.CERTIFICAT }}
+      # La même app que celle des essais : seule la signature change.
+      - name: Signer l'app
+        if: steps.signature.outputs.publiable == 'oui'
+        run: |
+          ditto -x -k build/a-signer.zip build
+          codesign --force --options runtime --sign "$SIGNATURE" build/Captures.app
+          codesign --verify --strict build/Captures.app
+          [ "$(plutil -extract CFBundleVersion raw build/Captures.app/Contents/Info.plist)" = "$NUMERO" ]
+          ditto -c -k --keepParent build/Captures.app build/Captures.zip
+      - name: Publier l'app
+        if: steps.signature.outputs.publiable == 'oui'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          # Une construction relancée tard ne doit pas remplacer une version plus récente.
+          recente=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name | select(test("^v[0-9.]+-[0-9]+$")) | sub("^.*-"; "")' | sort -n | tail -1)
+          if [ "${recente:-0}" -ge "$NUMERO" ]; then echo "::warning::La version $recente est déjà en ligne : la $NUMERO n'est pas publiée."; exit 0; fi
+          version=$(plutil -extract CFBundleShortVersionString raw Ressources/Info.plist)
+          {
+            echo "- $(git log -1 --format=%s | sed -E 's/ \(#[0-9]+\)$//')"
+            echo
+            echo "Pour installer : téléchargez \`Captures.zip\`, puis suivez la [présentation]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY#installer). Une app déjà installée se met à jour toute seule."
+          } > build/note.md
+          gh release create "v$version-$NUMERO" build/Captures.zip --target "$GITHUB_SHA" --title "$version ($NUMERO)" --notes-file build/note.md --latest
+      - name: Rappeler le secret manquant
+        if: steps.signature.outputs.publiable != 'oui'
+        run: echo "::warning::Le secret CERTIFICAT est absent. L'app est construite et essayée, mais pas publiée."
