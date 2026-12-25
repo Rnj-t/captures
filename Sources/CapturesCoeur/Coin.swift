@@ -42,4 +42,14 @@ public enum Coin: String, CaseIterable, Sendable {
             height: hauteur
         )
     }
+
+    /// Cadre d'un message : à côté de la capsule, vers l'intérieur de l'écran.
+    public func cadreMessage(taille: CGSize, capsule: CGRect, ecart: CGFloat) -> CGRect {
+        CGRect(
+            x: estAGauche ? capsule.maxX + ecart : capsule.minX - ecart - taille.width,
+            y: capsule.midY - taille.height / 2,
+            width: taille.width,
+            height: taille.height
+        )
+    }
 }

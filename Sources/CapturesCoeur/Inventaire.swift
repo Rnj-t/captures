@@ -55,4 +55,14 @@ public struct Vignette: Identifiable, @unchecked Sendable {
         id = url
         self.image = image
     }
+
+    /// Taille d'une image en pixels, lue sans la décoder.
+    public static func pixels(_ url: URL) -> CGSize? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let infos = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let largeur = infos[kCGImagePropertyPixelWidth] as? Int,
+              let hauteur = infos[kCGImagePropertyPixelHeight] as? Int
+        else { return nil }
+        return CGSize(width: largeur, height: hauteur)
+    }
 }

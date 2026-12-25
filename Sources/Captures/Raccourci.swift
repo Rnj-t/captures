@@ -1,26 +1,59 @@
 import Carbon.HIToolbox
 
-/// Raccourci global ⇧⌘2. L'API Carbon est la seule qui ne demande aucune autorisation.
-/// Le choix du raccourci arrive avec CAP-17.
+/// Raccourci global. L'API Carbon est la seule qui ne demande aucune autorisation.
 @MainActor
 final class Raccourci {
+    enum Touche: UInt32 {
+        /// ⇧⌘2. Le choix du raccourci arrive avec CAP-17.
+        case capture = 1
+        /// Échap, réservé le temps d'une carte : l'app n'a jamais le focus, donc pas le clavier.
+        case echap = 2
+
+        var code: Int { self == .capture ? kVK_ANSI_2 : kVK_Escape }
+        var modificateurs: Int { self == .capture ? cmdKey | shiftKey : 0 }
+    }
+
+    private let choix: Touche
     private let action: () -> Void
     private var touche: EventHotKeyRef?
     private var ecoute: EventHandlerRef?
 
-    init(action: @escaping () -> Void) {
+    /// L'écoute garde une référence sans la retenir : un raccourci vit aussi longtemps que l'app.
+    init(_ choix: Touche, action: @escaping () -> Void) {
+        self.choix = choix
         self.action = action
         var evenement = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-        InstallEventHandler(GetApplicationEventTarget(), { _, _, donnees in
-            guard let donnees else { return OSStatus(eventNotHandledErr) }
+        InstallEventHandler(GetApplicationEventTarget(), { _, evenement, donnees in
+            guard let evenement, let donnees else { return OSStatus(eventNotHandledErr) }
+            var recu = EventHotKeyID()
+            GetEventParameter(
+                evenement, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
+                nil, MemoryLayout<EventHotKeyID>.size, nil, &recu
+            )
+            let numero = recu.id
             let raccourci = Unmanaged<Raccourci>.fromOpaque(donnees).takeUnretainedValue()
-            MainActor.assumeIsolated { raccourci.action() }
-            return noErr
+            // Un autre raccourci de l'app : macOS passe à l'écoute suivante.
+            let concerne = MainActor.assumeIsolated {
+                guard raccourci.choix.rawValue == numero else { return false }
+                raccourci.action()
+                return true
+            }
+            return concerne ? noErr : OSStatus(eventNotHandledErr)
         }, 1, &evenement, Unmanaged.passUnretained(self).toOpaque(), &ecoute)
+    }
+
+    func activer() {
+        guard touche == nil else { return }
         let code = RegisterEventHotKey(
-            UInt32(kVK_ANSI_2), UInt32(cmdKey | shiftKey),
-            EventHotKeyID(signature: OSType(0x4341_5054), id: 1), GetApplicationEventTarget(), 0, &touche
+            UInt32(choix.code), UInt32(choix.modificateurs),
+            EventHotKeyID(signature: OSType(0x4341_5054), id: choix.rawValue), GetApplicationEventTarget(), 0, &touche
         )
-        if code != noErr { Journal.ecrire("raccourci refusé par macOS : \(code)") }
+        if code != noErr { Journal.ecrire("raccourci \(choix.rawValue) refusé par macOS : \(code)") }
+    }
+
+    func desactiver() {
+        guard let touche else { return }
+        UnregisterEventHotKey(touche)
+        self.touche = nil
     }
 }

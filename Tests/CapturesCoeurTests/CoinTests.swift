@@ -37,4 +37,11 @@ struct CoinTests {
         #expect(plateau.height == 294)
         #expect(petit.contains(plateau))
     }
+
+    @Test func leMessageVaVersLInterieur() {
+        let capsule = CGRect(x: 100, y: 20, width: 208, height: 56), taille = CGSize(width: 150, height: 56)
+        #expect(Coin.basDroite.cadreMessage(taille: taille, capsule: capsule, ecart: 10).maxX == 90)
+        #expect(Coin.hautGauche.cadreMessage(taille: taille, capsule: capsule, ecart: 10).minX == 318)
+        #expect(Coin.basGauche.cadreMessage(taille: taille, capsule: capsule, ecart: 10).minY == 20)
+    }
 }

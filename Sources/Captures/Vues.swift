@@ -5,6 +5,7 @@ import SwiftUI
 /// Dimensions de la maquette, en points.
 enum Mesures {
     static let ecart = Gabarit.ecart
+    static let bouton = Carte.bouton
     static let plateau = CGSize(width: 384, height: 572)
     /// Distance au bord de l'écran.
     static let marge: CGFloat = 20

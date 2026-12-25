@@ -1,6 +1,7 @@
 // Simule la souris et le clavier. Capsule rangée en bas à droite : « clic » ouvre le plateau, « glisser » la déplace
 // en haut à gauche, « bouton » lance la visée. « raccourci » et « echap » envoient des touches.
 // « zone » trace le cadre x, y, largeur, hauteur (depuis le haut à gauche) ; « ecran » clique au centre.
+// « carte <numéro de l'app> <endroit> » vise la carte d'arrivée, « annuler <numéro de l'app> » le message à côté de la capsule.
 import AppKit
 
 let ecran = NSScreen.main!
@@ -36,6 +37,15 @@ func cliquer(_ lieu: CGPoint) {
     envoyer(.mouseMoved, lieu); envoyer(.leftMouseDown, lieu); envoyer(.leftMouseUp, lieu)
 }
 
+/// Cadres des fenêtres de l'app, depuis le haut à gauche, sans la marge de l'ombre.
+func fenetres(_ app: String) -> [CGRect] {
+    let toutes = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
+    return toutes.filter { $0[kCGWindowOwnerPID as String] as? Int == Int(app) }.compactMap {
+        guard let c = $0[kCGWindowBounds as String] as? [String: Double] else { return nil }
+        return CGRect(x: c["X"]!, y: c["Y"]!, width: c["Width"]!, height: c["Height"]!).insetBy(dx: 24, dy: 24)
+    }
+}
+
 let options = CommandLine.arguments
 switch options[1] {
 case "bouton": // Sans capture, le bouton est plus près du bord.
@@ -44,12 +54,30 @@ case "bouton": // Sans capture, le bouton est plus près du bord.
 case "approcher": envoyer(.mouseMoved, pastille); exit(0)
 case "eloigner": envoyer(.mouseMoved, CGPoint(x: ecran.frame.midX, y: ecran.frame.midY)); exit(0)
 case "taille": // Taille du verre de l'app dont on donne le numéro, sans la marge de l'ombre.
-    let fenetres = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
-    for fenetre in fenetres where fenetre[kCGWindowOwnerPID as String] as? Int == Int(options[2]) {
-        guard let cadre = fenetre[kCGWindowBounds as String] as? [String: Double] else { continue }
-        print("\(Int(cadre["Width"]!) - 48)x\(Int(cadre["Height"]!) - 48)")
+    for cadre in fenetres(options[2]) { print("\(Int(cadre.width))x\(Int(cadre.height))") }
+    exit(0)
+case "carte":
+    guard let carte = fenetres(options[2]).first(where: { $0.width == 276 }) else { print("Pas de carte"); exit(1) }
+    let bas = carte.maxY - 30, milieu = CGPoint(x: carte.midX, y: carte.minY + 110)
+    switch options[3] {
+    case "croix": cliquer(CGPoint(x: carte.minX + 30, y: carte.minY + 30))
+    case "epingler": cliquer(CGPoint(x: carte.maxX - 118, y: bas))
+    case "supprimer": cliquer(CGPoint(x: carte.maxX - 74, y: bas))
+    case "copier": cliquer(CGPoint(x: carte.maxX - 30, y: bas))
+    case "survoler": envoyer(.mouseMoved, milieu)
+    case "glisser":
+        let fin = CGPoint(x: ecran.frame.midX - 100, y: ecran.frame.midY)
+        tracer(de: milieu, a: fin)
+        usleep(500_000)
+        envoyer(.leftMouseUp, fin)
+    default: print("Endroit inconnu"); exit(1)
     }
     exit(0)
+case "annuler":
+    guard let message = fenetres(options[2]).first(where: { $0.height == 56 && $0.width != 208 && $0.width != 122 }) else {
+        print("Pas de message"); exit(1)
+    }
+    cliquer(CGPoint(x: message.maxX - 45, y: message.midY)); exit(0)
 case "raccourci": taper(19, [.maskCommand, .maskShift]); exit(0)
 case "echap": taper(53); exit(0)
 case "ecran": cliquer(CGPoint(x: ecran.frame.midX, y: ecran.frame.midY)); exit(0)

@@ -13,6 +13,7 @@ Le choix de Swift natif est validé. Le reste de cette page est une proposition,
 | Texte dans les images | Vision |
 | Raccourci global | `RegisterEventHotKey` |
 | Ouverture à la connexion | `SMAppService` |
+| Échap pour fermer la carte | `RegisterEventHotKey`, seulement tant qu'elle est affichée |
 | Suppression | `FileManager.trashItem` |
 
 Aucune dépendance externe n'est prévue.
@@ -36,6 +37,8 @@ Aucune dépendance externe n'est prévue.
 - Les captures sont des images ordinaires, dans le dossier choisi. Elles restent lisibles sans l'app.
 - L'index et les vignettes peuvent être reconstruits à partir des images.
 - Tout fichier créé par l'app hors de ce dossier doit être ajouté à la désinstallation dans la même modification.
+
+- L'épingle est une marque posée sur l'image elle-même (attribut étendu `io.github.rnj-t.captures.epinglee`). Elle suit l'image renommée ou déplacée, sans index à tenir à jour. Certains services de synchronisation peuvent la perdre.
 
 Fichiers créés hors du dossier des captures, à supprimer à la désinstallation :
 

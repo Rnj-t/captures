@@ -8,8 +8,10 @@ final class CapsuleControleur {
     private let modele: Modele
     private let miseAJour: MiseAJour
     private var capsule: PanneauVerre!
-    /// Faux tant qu'un redémarrage gênerait : plateau ouvert ou capsule en déplacement.
-    var estAuRepos: Bool { plateau == nil && depart == nil }
+    private var arrivee: ArriveeControleur!
+    private var message: MessageControleur!
+    /// Faux tant qu'un redémarrage gênerait : plateau, carte ou message ouvert, ou capsule en déplacement.
+    var estAuRepos: Bool { plateau == nil && depart == nil && !arrivee.estOuverte && !message.estOuvert }
     private var plateau: PanneauVerre?
     private var depart: (souris: NSPoint, origine: NSPoint)?
     private let occupe: () -> Bool
@@ -33,6 +35,19 @@ final class CapsuleControleur {
             glisser: { [weak self] in self?.glisser() },
             deposer: { [weak self] in self?.deposer() }
         ), survol: Survol { [weak self] dessus in self?.survoler(dessus) })
+        let termine: () -> Void = { [weak self] in
+            self?.attendre()
+            self?.miseAJour.installerSiPossible()
+        }
+        message = MessageControleur(
+            cadre: { [weak self] taille in self?.cadreMessage(taille) ?? .zero }, termine: termine
+        )
+        arrivee = ArriveeControleur(
+            coin: { [modele] in modele.coin },
+            cadres: { [weak self] taille in self?.cadresCarte(taille) ?? (.zero, .zero) },
+            dire: { [weak self] texte, annuler in self?.dire(texte, annuler: annuler) },
+            termine: termine
+        )
         ranger(anime: false)
         capsule.orderFrontRegardless()
         NotificationCenter.default.addObserver(
@@ -44,6 +59,7 @@ final class CapsuleControleur {
             NotificationCenter.default.addObserver(forName: nom, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated {
                     self?.menuOuvert = ouvert
+                    if ouvert { self?.fermerCarte() }
                     if !ouvert { self?.attendre() }
                 }
             }
@@ -77,9 +93,9 @@ final class CapsuleControleur {
     }
 
     private func seReposer() {
-        // La fermeture du plateau ou du menu et la fin d'un déplacement relancent l'attente.
+        // La fermeture du plateau, du menu, de la carte ou du message et la fin d'un déplacement relancent l'attente.
         // Avec VoiceOver, le bouton de capture doit rester atteignable.
-        guard !modele.reduite, plateau == nil, depart == nil, !menuOuvert,
+        guard !modele.reduite, estAuRepos, !menuOuvert,
               !NSWorkspace.shared.isVoiceOverEnabled else { return }
         guard !sourisDessus, !occupe() else { return attendre() }
         changer(duree: 0.42) { self.modele.reduite = true }
@@ -112,6 +128,7 @@ final class CapsuleControleur {
         }
         deplacer(capsule, vers: cadre(Gabarit.entier.taille), anime: false)
         withAnimation(.snappy(duration: duree)) { changement() }
+        message.replacer(anime: true) // La capsule change de largeur : le message la suit.
         finition = Task { [weak self] in
             try? await Task.sleep(for: .seconds(duree + 0.25))
             guard !Task.isCancelled, let self, depart == nil else { return }
@@ -137,6 +154,8 @@ final class CapsuleControleur {
     private func ranger(anime: Bool) {
         deplacer(capsule, vers: cadreCapsule, anime: anime)
         if let plateau { deplacer(plateau, vers: cadrePlateau, anime: false) }
+        arrivee.replacer()
+        message.replacer(anime: anime)
     }
 
     private func deplacer(_ panneau: NSPanel, vers cadre: NSRect, anime: Bool) {
@@ -155,6 +174,7 @@ final class CapsuleControleur {
 
     private func glisser() {
         fermerPlateau()
+        fermerCarte()
         // Position réelle de la souris : celle du geste bouge avec la fenêtre.
         let souris = NSEvent.mouseLocation
         let debut = depart ?? (souris, capsule.frame.origin)
@@ -163,6 +183,7 @@ final class CapsuleControleur {
             x: debut.origine.x + souris.x - debut.souris.x,
             y: debut.origine.y + souris.y - debut.souris.y
         ))
+        message.replacer(anime: false)
     }
 
     private func deposer() {
@@ -173,6 +194,40 @@ final class CapsuleControleur {
         ranger(anime: true)
         attendre()
         miseAJour.installerSiPossible()
+    }
+
+    // MARK: Carte d'arrivée et messages
+
+    /// Montre la capture qui vient d'être enregistrée.
+    func annoncer(_ url: URL) {
+        guard plateau == nil, depart == nil else { return }
+        arrivee.montrer(url) { [weak self] in
+            self?.reveiller()
+            // La carte sort de derrière la capsule, qui reste cliquable.
+            return { self?.capsule.orderFrontRegardless() }
+        }
+    }
+
+    func fermerCarte() { arrivee.fermer() }
+
+    private func dire(_ texte: String, annuler: (() -> Void)?) {
+        reveiller()
+        message.dire(texte, annuler: annuler)
+        capsule.orderFrontRegardless()
+    }
+
+    /// Cadre de la carte, et le même étendu jusqu'à la capsule, pour l'animer.
+    private func cadresCarte(_ taille: CGSize) -> (carte: NSRect, etendu: NSRect) {
+        let carte = modele.coin.cadrePlateau(
+            taille: taille, capsule: cadreCapsule, dans: zone, ecart: Mesures.ecart, marge: Mesures.marge
+        )
+        return (carte, carte.union(cadreCapsule))
+    }
+
+    private func cadreMessage(_ taille: CGSize) -> NSRect {
+        // Pendant un déplacement, le message suit la capsule sous le pointeur.
+        let reel = capsule.frame.insetBy(dx: Mesures.ombre, dy: Mesures.ombre)
+        return modele.coin.cadreMessage(taille: taille, capsule: depart == nil ? cadreCapsule : reel, ecart: Mesures.ecart)
     }
 
     // MARK: Plateau
@@ -189,6 +244,7 @@ final class CapsuleControleur {
             fermerPlateau()
             return miseAJour.installerSiPossible()
         }
+        fermerCarte()
         reveiller()
         let nouveau = PanneauVerre(contenu: PlateauVue(modele: modele))
         plateau = nouveau

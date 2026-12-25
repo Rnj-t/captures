@@ -25,6 +25,11 @@ final class PanneauVerre: NSPanel {
         contentView = vue
     }
 
+    /// `cadre` : celui du verre, sans le bord réservé à l'ombre.
+    func placer(_ cadre: NSRect) {
+        setFrame(cadre.insetBy(dx: -Mesures.ombre, dy: -Mesures.ombre), display: true)
+    }
+
     override var canBecomeKey: Bool { clavier }
     override var canBecomeMain: Bool { false }
 

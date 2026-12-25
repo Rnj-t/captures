@@ -10,14 +10,20 @@ final class Capture {
     private let dossier: URL
     private let autorisation: Autorisation
     private let expliquer: () -> Void
+    private let enregistree: (URL) -> Void
     private let visee = Visee()
     private var enregistrements = 0
+    var enVisee: Bool { visee.estActive }
     var estAuRepos: Bool { !visee.estActive && enregistrements == 0 }
 
-    init(dossier: URL, autorisation: Autorisation, expliquer: @escaping () -> Void) {
+    init(
+        dossier: URL, autorisation: Autorisation, expliquer: @escaping () -> Void,
+        enregistree: @escaping (URL) -> Void
+    ) {
         self.dossier = dossier
         self.autorisation = autorisation
         self.expliquer = expliquer
+        self.enregistree = enregistree
     }
 
     /// Le bouton et le raccourci lancent la visée ; un second appui l'abandonne.
@@ -43,7 +49,7 @@ final class Capture {
         Task {
             defer { enregistrements -= 1 }
             do {
-                try await Self.capturer(zone, dans: cadre, ecran: numero.uint32Value, vers: dossier)
+                enregistree(try await Self.capturer(zone, dans: cadre, ecran: numero.uint32Value, vers: dossier))
             } catch let erreur as SCStreamError where erreur.code == .userDeclined {
                 Journal.ecrire("capture : accès à l'écran refusé")
                 expliquer()
@@ -70,7 +76,7 @@ final class Capture {
     @concurrent
     private nonisolated static func capturer(
         _ zone: CGRect?, dans cadre: CGRect, ecran: CGDirectDisplayID, vers dossier: URL
-    ) async throws {
+    ) async throws -> URL {
         let contenu = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
         guard let affichage = contenu.displays.first(where: { $0.displayID == ecran }) else {
             throw Echec(errorDescription: "Cet écran n'est plus disponible.")
@@ -92,10 +98,10 @@ final class Capture {
         reglages.captureResolution = .best
         reglages.showsCursor = false
         let image = try await SCScreenshotManager.captureImage(contentFilter: filtre, configuration: reglages)
-        try ecrire(image, echelle: echelle, dans: dossier)
+        return try ecrire(image, echelle: echelle, dans: dossier)
     }
 
-    private nonisolated static func ecrire(_ image: CGImage, echelle: CGFloat, dans dossier: URL) throws {
+    private nonisolated static func ecrire(_ image: CGImage, echelle: CGFloat, dans dossier: URL) throws -> URL {
         let donnees = NSMutableData()
         // La densité indique la taille réelle d'une image prise sur un écran Retina.
         let proprietes = [
@@ -110,6 +116,8 @@ final class Capture {
         }
         try FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)
         // Écriture en une fois : le compteur ne voit jamais un fichier incomplet.
-        try (donnees as Data).write(to: NomCapture.libre(dans: dossier), options: .atomic)
+        let url = NomCapture.libre(dans: dossier)
+        try (donnees as Data).write(to: url, options: .atomic)
+        return url
     }
 }

@@ -7,7 +7,12 @@ final class Delegue: NSObject, NSApplicationDelegate {
     private let autorisation = Autorisation()
     private lazy var explication = AutorisationControleur(autorisation: autorisation)
     private lazy var capture = Capture(
-        dossier: modele.dossier, autorisation: autorisation, expliquer: { [weak self] in self?.explication.ouvrir() }
+        dossier: modele.dossier, autorisation: autorisation, expliquer: { [weak self] in self?.explication.ouvrir() },
+        enregistree: { [weak self] url in
+            // Une nouvelle visée a déjà commencé : la carte gênerait.
+            guard let self, !capture.enVisee else { return }
+            capsule?.annoncer(url)
+        }
     )
     private var raccourci: Raccourci?
     private var capsule: CapsuleControleur?
@@ -22,7 +27,8 @@ final class Delegue: NSObject, NSApplicationDelegate {
             guard let self else { return false }
             return capsule?.estAuRepos == true && !explication.estOuvert && capture.estAuRepos
         }
-        raccourci = Raccourci { [weak self] in self?.capturer() }
+        raccourci = Raccourci(.capture) { [weak self] in self?.capturer() }
+        raccourci?.activer()
         modele.surveiller()
         explication.ouvrirAuPremierLancement()
         miseAJour.demarrer()
@@ -30,6 +36,7 @@ final class Delegue: NSObject, NSApplicationDelegate {
 
     private func capturer() {
         capsule?.fermerPlateau()
+        capsule?.fermerCarte()
         capture.viser()
     }
 }

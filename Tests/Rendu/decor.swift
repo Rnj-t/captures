@@ -1,8 +1,23 @@
 // Fenêtre placée sous la capsule pour juger le verre : rayures, ou image donnée en argument.
+// Elle affiche le nom des fichiers qu'on y dépose.
 import AppKit
 
 final class Rayures: NSView {
     let image = CommandLine.arguments.dropFirst().first.flatMap(NSImage.init(contentsOfFile:))
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        registerForDraggedTypes([.fileURL])
+    }
+    required init?(coder: NSCoder) { fatalError("Non utilisé") }
+
+    override func draggingEntered(_ glisser: any NSDraggingInfo) -> NSDragOperation { .copy }
+    override func performDragOperation(_ glisser: any NSDraggingInfo) -> Bool {
+        guard let url = NSURL(from: glisser.draggingPasteboard) as URL? else { return false }
+        print("Déposé : \(url.lastPathComponent)")
+        fflush(stdout)
+        return true
+    }
 
     override func draw(_ zone: NSRect) {
         if let image { return image.draw(in: bounds) }
