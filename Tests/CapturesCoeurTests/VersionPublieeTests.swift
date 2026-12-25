@@ -24,6 +24,20 @@ struct VersionPublieeTests {
         #expect(!version.estUtile(actuelle: 56, refusee: 57))
     }
 
+    @Test func reponsesDeGitHub() throws {
+        let version = try #require(VersionPubliee(reponse: reponse()))
+        #expect(ReponseGitHub(code: 200, donnees: reponse()) == .version(version))
+        #expect(ReponseGitHub(code: 200, donnees: Data()) == .echec("Version publiée illisible"))
+        #expect(ReponseGitHub(code: 404, donnees: Data()) == .aucuneVersion)
+        for code in [403, 429, 500] {
+            guard case .echec(let message) = ReponseGitHub(code: code, donnees: Data()) else {
+                Issue.record("Le code \(code) doit être un échec")
+                continue
+            }
+            #expect(!message.contains("illisible"))
+        }
+    }
+
     @Test func inutilisable() {
         #expect(VersionPubliee(reponse: reponse(etiquette: "v0.1.0")) == nil)
         #expect(VersionPubliee(reponse: reponse(nom: "autre.zip")) == nil)

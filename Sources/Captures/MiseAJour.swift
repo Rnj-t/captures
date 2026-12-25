@@ -86,9 +86,13 @@ final class MiseAJour {
         requete.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         let (donnees, reponse) = try await session.data(for: requete)
         let code = (reponse as? HTTPURLResponse)?.statusCode ?? 0
-        if code == 404 { return nil } // Aucune version publiée.
-        guard code == 200, let version = VersionPubliee(reponse: donnees) else {
-            throw Echec(message: "Version publiée illisible")
+        let version: VersionPubliee
+        switch ReponseGitHub(code: code, donnees: donnees) {
+        case .aucuneVersion: return nil
+        case .version(let publiee): version = publiee
+        case .echec(let message):
+            Journal.ecrire("mise à jour : GitHub a répondu \(code)")
+            throw Echec(message: message)
         }
         // Le script de remplacement écrit ici le numéro d'une version qui n'a pas démarré.
         let refusee = (try? String(contentsOf: dossier.appending(path: "refusee"), encoding: .utf8))

@@ -43,3 +43,24 @@ public struct VersionPubliee: Equatable, Sendable {
         numero > actuelle && numero != refusee
     }
 }
+
+/// Réponse de GitHub à la recherche d'une version.
+public enum ReponseGitHub: Equatable, Sendable {
+    case aucuneVersion
+    case version(VersionPubliee)
+    case echec(String)
+
+    public init(code: Int, donnees: Data) {
+        switch code {
+        case 200:
+            self = VersionPubliee(reponse: donnees).map(Self.version) ?? .echec("Version publiée illisible")
+        case 404:
+            self = .aucuneVersion
+        case 403, 429:
+            // GitHub limite le nombre de demandes venant d'une même adresse.
+            self = .echec("Trop de demandes à GitHub : réessayez plus tard")
+        default:
+            self = .echec("GitHub ne répond pas correctement (erreur \(code))")
+        }
+    }
+}
