@@ -21,7 +21,7 @@ build/Captures.app/Contents/MacOS/Captures -dossier "$dossier" -coin basDroite -
 trap 'screencapture -x "$sortie/capture-fin.png" || true; tail -5 "$HOME/Library/Logs/Captures.log" 2>/dev/null || true; kill $app $decor 2>/dev/null || true' EXIT
 sleep 3
 
-build/souris bouton; sleep 1
+build/souris bouton vide; sleep 1
 build/souris zone 400 340 320 240 photo & geste=$!
 sleep 1.4; screencapture -x "$sortie/visee.png"; wait $geste
 attendre 1

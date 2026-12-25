@@ -15,7 +15,8 @@ final class Delegue: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         capsule = CapsuleControleur(
             modele: modele, miseAJour: miseAJour, autorisation: autorisation,
-            capturer: { [weak self] in self?.capturer() }
+            capturer: { [weak self] in self?.capturer() },
+            occupe: { [weak self] in self?.capture.estAuRepos == false }
         )
         miseAJour.peutRedemarrer = { [weak self] in
             guard let self else { return false }

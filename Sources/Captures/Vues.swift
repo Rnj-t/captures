@@ -4,10 +4,7 @@ import SwiftUI
 
 /// Dimensions de la maquette, en points.
 enum Mesures {
-    static let hauteur: CGFloat = 56
-    static let ecart: CGFloat = 10
-    static let compteur: CGFloat = 142
-    static let capsule = CGSize(width: hauteur + ecart + compteur, height: hauteur)
+    static let ecart = Gabarit.ecart
     static let plateau = CGSize(width: 384, height: 572)
     /// Distance au bord de l'écran.
     static let marge: CGFloat = 20
@@ -24,45 +21,50 @@ struct CapsuleVue: View {
     let glisser: () -> Void
     let deposer: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var sansAnimation
+    @Namespace private var verre
+
+    private var gabarit: Gabarit { modele.gabarit }
+
     var body: some View {
-        GlassEffectContainer {
+        // Dans un même conteneur, les deux verres se rejoignent comme deux gouttes.
+        GlassEffectContainer(spacing: Mesures.ecart) {
             HStack(spacing: Mesures.ecart) {
-                Button(action: capturer) {
-                    Image(systemName: "plus.viewfinder")
-                        .font(.system(size: 20, weight: .medium))
-                        .frame(width: Mesures.hauteur, height: Mesures.hauteur)
-                        .contentShape(.circle)
+                if !modele.reduite {
+                    Button(action: capturer) {
+                        Image(systemName: "plus.viewfinder")
+                            .font(.system(size: 20, weight: .medium))
+                            .frame(width: gabarit.hauteur, height: gabarit.hauteur)
+                            .contentShape(.circle)
+                    }
+                    .help(autorisation.accordee ? "Nouvelle capture (⇧⌘2)" : "Autoriser la capture d'écran")
+                    .accessibilityLabel(autorisation.accordee ? "Nouvelle capture" : "Nouvelle capture, à autoriser")
+                    .glassEffect(.regular.interactive(), in: .capsule)
+                    .glassEffectID("bouton", in: verre)
+                    .glassEffectTransition(.matchedGeometry)
                 }
-                .help(autorisation.accordee ? "Nouvelle capture (⇧⌘2)" : "Autoriser la capture d'écran")
-                .accessibilityLabel(autorisation.accordee ? "Nouvelle capture" : "Nouvelle capture, à autoriser")
-                .glassEffect(.regular.interactive(), in: .circle)
 
                 Button(action: basculer) {
-                    HStack(spacing: 8) {
-                        PileVignettes(vignettes: modele.vignettes)
-                        Text(modele.nombre > 999 ? "999+" : "\(modele.nombre)")
-                            .font(.system(size: 15, weight: .semibold))
-                            .monospacedDigit()
-                            .contentTransition(.numericText())
-                        Image(systemName: "chevron.up")
-                            .font(.system(size: 11, weight: .semibold))
-                            .rotationEffect(.degrees(modele.plateauOuvert != modele.coin.estEnHaut ? 180 : 0))
-                    }
-                    .frame(width: Mesures.compteur, height: Mesures.hauteur)
-                    .contentShape(.capsule)
+                    contenu
+                        .frame(width: gabarit.capsule, height: gabarit.hauteur)
+                        .contentShape(.capsule)
                 }
                 .accessibilityLabel(modele.plateauOuvert ? "Fermer le plateau" : "Ouvrir le plateau")
-                .accessibilityValue("\(modele.nombre) captures")
+                .accessibilityValue(modele.nombre == 0 ? "Aucune capture" : modele.nombre == 1 ? "1 capture" : "\(modele.nombre) captures")
                 .glassEffect(.regular.interactive(), in: .capsule)
+                .glassEffectID("capsule", in: verre)
             }
         }
         // Hors du conteneur : à l'intérieur, le verre passerait par-dessus le repère.
         .overlay(alignment: .topLeading) {
             if !autorisation.accordee {
                 Image(systemName: "exclamationmark.circle.fill")
-                    .font(.system(size: 18))
+                    .font(.system(size: modele.reduite ? 13 : 18))
                     .foregroundStyle(.white, .red)
-                    .frame(width: Mesures.hauteur, height: Mesures.hauteur, alignment: .topTrailing)
+                    .frame(
+                        width: modele.reduite ? gabarit.capsule : gabarit.bouton,
+                        height: gabarit.hauteur, alignment: .topTrailing
+                    )
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
@@ -83,33 +85,76 @@ struct CapsuleVue: View {
             Button("Quitter Captures") { NSApplication.shared.terminate(nil) }
         }
         .padding(Mesures.ombre)
-        .animation(.snappy, value: modele.nombre)
+        // Pendant les animations, la fenêtre est plus grande que le verre : il reste dans son coin.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: Alignment(
+            horizontal: modele.coin.estAGauche ? .leading : .trailing,
+            vertical: modele.coin.estEnHaut ? .top : .bottom
+        ))
+    }
+
+    @ViewBuilder private var contenu: some View {
+        if modele.nombre == 0 {
+            Image(systemName: "photo.on.rectangle")
+                .font(.system(size: modele.reduite ? 13 : 19, weight: .medium))
+                .transition(apparition(.scale(scale: 0.5), delai: 0))
+        } else {
+            HStack(spacing: modele.reduite ? 7 : 11) {
+                PileVignettes(vignettes: modele.vignettes, reduite: modele.reduite)
+                    .transition(apparition(.scale(scale: 0.4), delai: 0.1))
+                Text(modele.nombre > 999 ? "999+" : "\(modele.nombre)")
+                    .font(.system(size: modele.reduite ? 13 : 15, weight: .semibold))
+                    .monospacedDigit()
+                    .fixedSize()
+                    .contentTransition(.numericText())
+                    .transition(apparition(.offset(x: -6), delai: 0.24))
+                if !modele.reduite {
+                    Image(systemName: "chevron.up")
+                        .font(.system(size: 11, weight: .semibold))
+                        .rotationEffect(.degrees(modele.plateauOuvert != modele.coin.estEnHaut ? 180 : 0))
+                        .transition(.opacity)
+                }
+            }
+        }
+    }
+
+    /// Arrive après `delai`, disparaît tout de suite. Sans mouvement si macOS le demande.
+    private func apparition(_ mouvement: AnyTransition, delai: Double) -> AnyTransition {
+        guard !sansAnimation else { return .identity }
+        return .asymmetric(
+            insertion: mouvement.combined(with: .opacity).animation(.snappy(duration: 0.3).delay(delai)),
+            removal: .opacity.animation(.easeOut(duration: 0.15))
+        )
     }
 }
 
-/// Les trois dernières captures, la plus récente au-dessus.
+/// Les trois dernières captures, la plus récente au-dessus. Au repos, elles se resserrent en une seule.
 private struct PileVignettes: View {
     let vignettes: [Vignette]
+    let reduite: Bool
+
+    private var largeur: CGFloat { reduite ? 20 : 34 + 10 * CGFloat(max(0, vignettes.count - 1)) }
 
     var body: some View {
         ZStack {
             if vignettes.isEmpty {
-                Image(systemName: "photo.on.rectangle")
-                    .font(.system(size: 18))
-                    .foregroundStyle(.secondary)
+                Image(systemName: "photo.on.rectangle").font(.system(size: reduite ? 13 : 18))
             }
             ForEach(Array(vignettes.enumerated().reversed()), id: \.element.id) { rang, vignette in
+                let place = reduite ? 0 : CGFloat(vignettes.count - 1) / 2 - CGFloat(rang)
                 Image(decorative: vignette.image, scale: 2)
                     .resizable()
                     .scaledToFill()
-                    .frame(width: 34, height: 30)
-                    .clipShape(.rect(cornerRadius: 7))
-                    .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(.white.opacity(0.85), lineWidth: 1.5))
-                    .rotationEffect(.degrees(Double(1 - rang) * 5))
-                    .offset(x: CGFloat(1 - rang) * 10)
+                    .frame(width: reduite ? 20 : 34, height: reduite ? 20 : 30)
+                    .clipShape(.rect(cornerRadius: reduite ? 5 : 7))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: reduite ? 5 : 7)
+                            .strokeBorder(.white.opacity(0.85), lineWidth: reduite ? 1 : 1.5)
+                    )
+                    .rotationEffect(.degrees(Double(place) * 5))
+                    .offset(x: place * 10)
             }
         }
-        .frame(width: 58, height: 40)
+        .frame(width: largeur, height: reduite ? 20 : 40)
     }
 }
 

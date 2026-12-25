@@ -7,6 +7,8 @@ let ecran = NSScreen.main!
 let zone = ecran.visibleFrame
 func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: ecran.frame.height - y) }
 let capsule = point(zone.maxX - 91, zone.minY + 48)
+// Dans la pastille au repos comme dans la capsule entière.
+let pastille = point(zone.maxX - 40, zone.minY + 36)
 let arrivee = point(zone.minX + 200, zone.maxY - 150)
 
 func envoyer(_ type: CGEventType, _ lieu: CGPoint) {
@@ -36,7 +38,18 @@ func cliquer(_ lieu: CGPoint) {
 
 let options = CommandLine.arguments
 switch options[1] {
-case "bouton": cliquer(point(zone.maxX - 200, zone.minY + 48)); exit(0)
+case "bouton": // Sans capture, le bouton est plus près du bord.
+    envoyer(.mouseMoved, pastille); usleep(900_000)
+    cliquer(point(zone.maxX - (options.last == "vide" ? 114 : 200), zone.minY + 48)); exit(0)
+case "approcher": envoyer(.mouseMoved, pastille); exit(0)
+case "eloigner": envoyer(.mouseMoved, CGPoint(x: ecran.frame.midX, y: ecran.frame.midY)); exit(0)
+case "taille": // Taille du verre de l'app dont on donne le numéro, sans la marge de l'ombre.
+    let fenetres = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
+    for fenetre in fenetres where fenetre[kCGWindowOwnerPID as String] as? Int == Int(options[2]) {
+        guard let cadre = fenetre[kCGWindowBounds as String] as? [String: Double] else { continue }
+        print("\(Int(cadre["Width"]!) - 48)x\(Int(cadre["Height"]!) - 48)")
+    }
+    exit(0)
 case "raccourci": taper(19, [.maskCommand, .maskShift]); exit(0)
 case "echap": taper(53); exit(0)
 case "ecran": cliquer(CGPoint(x: ecran.frame.midX, y: ecran.frame.midY)); exit(0)
@@ -49,6 +62,8 @@ case "zone":
 default: break
 }
 
+envoyer(.mouseMoved, pastille)
+usleep(900_000) // Le temps du réveil.
 envoyer(.mouseMoved, capsule)
 envoyer(.leftMouseDown, capsule)
 if CommandLine.arguments.last == "glisser" {

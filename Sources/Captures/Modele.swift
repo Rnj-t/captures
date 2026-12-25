@@ -9,6 +9,11 @@ final class Modele {
     private(set) var nombre = 0
     private(set) var vignettes: [Vignette] = []
     var plateauOuvert = false
+    /// Vrai quand la capsule n'est plus qu'une pastille.
+    var reduite = false
+    var gabarit: Gabarit { Gabarit(nombre: nombre, reduite: reduite) }
+    /// Entoure un changement de nombre : la capsule prépare sa fenêtre et l'anime.
+    @ObservationIgnored var transition: @MainActor (@MainActor () -> Void) -> Void = { $0() }
     var coin: Coin {
         didSet { UserDefaults.standard.set(coin.rawValue, forKey: "coin") }
     }
@@ -53,8 +58,11 @@ final class Modele {
         lecture = Task { [dossier] in
             let (inventaire, vignettes) = await Self.charger(dossier)
             guard !Task.isCancelled else { return }
-            nombre = inventaire.nombre
-            self.vignettes = vignettes
+            guard inventaire.nombre != nombre else { return self.vignettes = vignettes }
+            transition {
+                self.nombre = inventaire.nombre
+                self.vignettes = vignettes
+            }
         }
     }
 

@@ -40,6 +40,8 @@ jobs:
           scripts/rendu.sh plateau image clic
           scripts/rendu.sh glisser image glisser
           scripts/rendu.sh autorisation image rien -autorisationExpliquee NO -essaiSansAutorisation YES
+      - name: Essayer la mise au repos
+        run: scripts/essayer-repos.sh
       - name: Essayer la capture
         run: scripts/essayer-capture.sh
       - name: Essayer la mise à jour

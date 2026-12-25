@@ -6,7 +6,7 @@ import SwiftUI
 final class PanneauVerre: NSPanel {
     private let clavier: Bool
 
-    init(contenu: some View, clavier: Bool = false) {
+    init(contenu: some View, clavier: Bool = false, survol: Survol? = nil) {
         self.clavier = clavier
         super.init(
             contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
@@ -21,6 +21,7 @@ final class PanneauVerre: NSPanel {
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         let vue = VueHote(rootView: AnyView(contenu))
         vue.sizingOptions = []
+        vue.survol = survol
         contentView = vue
     }
 
@@ -37,5 +38,12 @@ final class PanneauVerre: NSPanel {
 
 /// Accepte le premier clic, même quand une autre app est active.
 private final class VueHote: NSHostingView<AnyView> {
+    var survol: Survol?
+
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        survol?.suivre(self)
+    }
 }
