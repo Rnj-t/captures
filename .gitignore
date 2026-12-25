@@ -1,0 +1,25 @@
+# macOS
+.DS_Store
+
+# Xcode
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcresult
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Livrables
+*.dmg
+*.xcarchive
+
+# Signature : jamais dans le dépôt
+*.p12
+*.cer
+*.pem
+*.key
+*.keychain*
+*.mobileprovision
