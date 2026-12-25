@@ -140,7 +140,7 @@ case "nommer": // Clique sur l'élément dont le nom commence par ce texte, comm
     AXValueGetValue(mesure as! AXValue, .cgSize, &taille)
     cliquer(CGPoint(x: origine.x + taille.width / 2, y: origine.y + taille.height / 2)); exit(0)
 case "k": // ⌘K, refusé, ou ⌃⌥K.
-    taper(40, options[2] == "seul" ? .maskCommand : [.maskControl, .maskAlternate]); exit(0)
+    taper(40, options.last == "seul" ? .maskCommand : [.maskControl, .maskAlternate]); exit(0)
 case "fermer": taper(13, .maskCommand); exit(0)
 case "annuler":
     guard let message = fenetres(options[2]).first(where: { $0.height == 56 && $0.width != 208 && $0.width != 122 }) else {
