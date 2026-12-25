@@ -6,8 +6,8 @@ import Testing
 struct CarteTests {
     @Test(arguments: [
         (CGSize(width: 640, height: 480), CGFloat(195)),
-        (CGSize(width: 3000, height: 200), 104), // Très large : recadrée.
-        (CGSize(width: 200, height: 3000), 286), // Très haute : recadrée.
+        (CGSize(width: 3000, height: 200), CGFloat(104)), // Très large : recadrée.
+        (CGSize(width: 200, height: 3000), CGFloat(286)), // Très haute : recadrée.
     ])
     func suitLaMaquette(pixels: CGSize, hauteur: CGFloat) {
         let carte = Carte(pixels: pixels)
