@@ -23,7 +23,8 @@ verifier pleine 208x56
 sleep 5; verifier pleine-au-repos 64x32
 build/souris approcher; sleep 1.2; verifier pleine-reveillee 208x56
 sleep 5; verifier pleine-survolee 208x56
-build/souris eloigner; sleep 6; verifier pleine-au-repos-encore 64x32
+# Sans attendre les 4 secondes : le pointeur vient de partir.
+build/souris eloigner; sleep 1.5; verifier pleine-au-repos-encore 64x32
 kill $app; wait $app 2>/dev/null || true
 
 lancer "$vide"

@@ -21,9 +21,10 @@ Décisions prises le 25 décembre 2026.
 | Apparence | Auto (suit le Mac), Clair ou Sombre | CAP-18 |
 | Teinte du verre | Aucune au départ ; six couleurs au choix, à intensité limitée | CAP-26 |
 | Capsule sans capture | Un rond avec le picto au centre, sans nombre ni flèche | CAP-27 |
-| Capsule au repos | Réduite après 4 secondes, reprend sa taille à l’approche du pointeur | CAP-28 |
+| Capsule au repos | Réduite dès que le pointeur la quitte, ou après 4 secondes sans activité ; reprend sa taille à l’approche du pointeur | CAP-28 |
 | Icône de l’app | Une image cadrée par le viseur, en bleu macOS, avec une version sombre | CAP-29 |
 | Fermer la carte d’arrivée | Croix ou Échap ; l’image est gardée. Même règle pour AirDrop | CAP-7, CAP-16 |
+| Départ de la carte d’arrivée | Seule après 6 secondes ; retenue sous le pointeur, puis 3 secondes après son départ | CAP-7 |
 | Fermetures | Toujours animées, plus rapides que les ouvertures | CAP-19 |
 | Suppression | Vers la corbeille du Mac | CAP-8 |
 | Quitter | Clic droit sur la capsule, ou depuis les réglages | CAP-24 |

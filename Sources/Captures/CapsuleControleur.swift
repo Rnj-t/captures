@@ -82,7 +82,7 @@ final class CapsuleControleur {
 
     private var sourisDessus: Bool { cadreCapsule.contains(NSEvent.mouseLocation) }
 
-    /// (Re)lance l'attente avant de réduire la capsule.
+    /// (Re)lance l'attente avant de réduire la capsule, quand ce n'est pas le pointeur qui la quitte.
     private func attendre() {
         attente?.cancel()
         attente = Task { [weak self] in
@@ -108,7 +108,11 @@ final class CapsuleControleur {
 
     private func survoler(_ dessus: Bool) {
         approche?.cancel()
-        guard dessus else { return attendre() }
+        guard dessus else {
+            // Le pointeur s'en va : repos immédiat. L'attente sert si une carte ou une visée l'empêche encore.
+            attendre()
+            return seReposer()
+        }
         // Un pointeur qui ne fait que passer ne réveille pas la capsule.
         approche = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(120))
