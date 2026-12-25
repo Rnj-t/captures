@@ -34,8 +34,7 @@ struct CapsuleVue: View {
                         .frame(width: Mesures.hauteur, height: Mesures.hauteur)
                         .contentShape(.circle)
                 }
-                .disabled(autorisation.accordee)
-                .help(autorisation.accordee ? "La capture arrive dans une prochaine version" : "Autoriser la capture d'écran")
+                .help(autorisation.accordee ? "Nouvelle capture (⇧⌘2)" : "Autoriser la capture d'écran")
                 .accessibilityLabel(autorisation.accordee ? "Nouvelle capture" : "Nouvelle capture, à autoriser")
                 .glassEffect(.regular.interactive(), in: .circle)
                 .overlay(alignment: .topTrailing) {

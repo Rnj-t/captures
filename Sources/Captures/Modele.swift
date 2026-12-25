@@ -13,7 +13,7 @@ final class Modele {
         didSet { UserDefaults.standard.set(coin.rawValue, forKey: "coin") }
     }
 
-    @ObservationIgnored private let dossier: URL
+    @ObservationIgnored let dossier: URL
     @ObservationIgnored private var source: (any DispatchSourceFileSystemObject)?
     @ObservationIgnored private var lecture: Task<Void, Never>?
 

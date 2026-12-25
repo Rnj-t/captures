@@ -11,7 +11,7 @@ Décisions prises le 25 décembre 2026.
 | Plateforme | Mac uniquement, macOS 26 minimum | CAP-1 |
 | Technologie | Swift natif | CAP-1 |
 | Style | Propre à l'app, en Liquid Glass | CAP-1, CAP-19 |
-| Capture | L'app capture elle-même l'écran | CAP-4 |
+| Capture | L'app capture elle-même l'écran, en PNG, sans la capsule ni le pointeur | CAP-4 |
 | Raccourci | `⇧⌘2`, modifiable dans les réglages | CAP-4, CAP-17 |
 | Autorisation d'écran | Expliquée au premier lancement, puis au clic sur le bouton de capture | CAP-5 |
 | Dossier | Choisi au premier lancement | CAP-13 |

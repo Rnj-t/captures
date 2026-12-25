@@ -1,4 +1,6 @@
-// Simule la souris sur la capsule rangée en bas à droite : « clic » ou « glisser » vers le haut à gauche.
+// Simule la souris et le clavier. Capsule rangée en bas à droite : « clic » ouvre le plateau, « glisser » la déplace
+// en haut à gauche, « bouton » lance la visée. « raccourci » et « echap » envoient des touches.
+// « zone » trace le cadre x, y, largeur, hauteur (depuis le haut à gauche) ; « ecran » clique au centre.
 import AppKit
 
 let ecran = NSScreen.main!
@@ -10,6 +12,41 @@ let arrivee = point(zone.minX + 200, zone.maxY - 150)
 func envoyer(_ type: CGEventType, _ lieu: CGPoint) {
     CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: lieu, mouseButton: .left)?.post(tap: .cghidEventTap)
     usleep(20_000)
+}
+
+func taper(_ touche: CGKeyCode, _ drapeaux: CGEventFlags = []) {
+    for appui in [true, false] {
+        let evenement = CGEvent(keyboardEventSource: nil, virtualKey: touche, keyDown: appui)
+        evenement?.flags = drapeaux
+        evenement?.post(tap: .cghidEventTap)
+        usleep(30_000)
+    }
+}
+func tracer(de depart: CGPoint, a arrivee: CGPoint) {
+    envoyer(.mouseMoved, depart)
+    envoyer(.leftMouseDown, depart)
+    for pas in 1...20 {
+        let t = CGFloat(pas) / 20
+        envoyer(.leftMouseDragged, CGPoint(x: depart.x + (arrivee.x - depart.x) * t, y: depart.y + (arrivee.y - depart.y) * t))
+    }
+}
+func cliquer(_ lieu: CGPoint) {
+    envoyer(.mouseMoved, lieu); envoyer(.leftMouseDown, lieu); envoyer(.leftMouseUp, lieu)
+}
+
+let options = CommandLine.arguments
+switch options[1] {
+case "bouton": cliquer(point(zone.maxX - 200, zone.minY + 48)); exit(0)
+case "raccourci": taper(19, [.maskCommand, .maskShift]); exit(0)
+case "echap": taper(53); exit(0)
+case "ecran": cliquer(CGPoint(x: ecran.frame.midX, y: ecran.frame.midY)); exit(0)
+case "zone":
+    let n = options[2...5].map { CGFloat(Double($0)!) }
+    let fin = CGPoint(x: n[0] + n[2], y: n[1] + n[3])
+    tracer(de: CGPoint(x: n[0], y: n[1]), a: fin)
+    if options.count > 6 { usleep(1_500_000) } // Le temps d'une photo.
+    envoyer(.leftMouseUp, fin); exit(0)
+default: break
 }
 
 envoyer(.mouseMoved, capsule)

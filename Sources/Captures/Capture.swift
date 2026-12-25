@@ -1,0 +1,115 @@
+import AppKit
+import CapturesCoeur
+import ImageIO
+@preconcurrency import ScreenCaptureKit
+import UniformTypeIdentifiers
+
+/// De la visée au fichier enregistré.
+@MainActor
+final class Capture {
+    private let dossier: URL
+    private let autorisation: Autorisation
+    private let expliquer: () -> Void
+    private let visee = Visee()
+    private var enregistrements = 0
+    var estAuRepos: Bool { !visee.estActive && enregistrements == 0 }
+
+    init(dossier: URL, autorisation: Autorisation, expliquer: @escaping () -> Void) {
+        self.dossier = dossier
+        self.autorisation = autorisation
+        self.expliquer = expliquer
+    }
+
+    /// Le bouton et le raccourci lancent la visée ; un second appui l'abandonne.
+    func viser() {
+        if visee.estActive { return visee.abandonner() }
+        autorisation.verifier()
+        guard autorisation.accordee else { return expliquer() }
+        visee.commencer { [weak self] choix in
+            switch choix {
+            case .zone(let zone, let ecran): self?.enregistrer(zone, de: ecran)
+            case .ecran(let ecran): self?.enregistrer(nil, de: ecran)
+            case nil: break
+            }
+        }
+    }
+
+    private func enregistrer(_ zone: NSRect?, de ecran: NSScreen) {
+        guard let numero = ecran.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else {
+            return signaler("L'écran n'a pas été reconnu.")
+        }
+        let cadre = ecran.frame
+        enregistrements += 1
+        Task {
+            defer { enregistrements -= 1 }
+            do {
+                try await Self.capturer(zone, dans: cadre, ecran: numero.uint32Value, vers: dossier)
+            } catch let erreur as SCStreamError where erreur.code == .userDeclined {
+                Journal.ecrire("capture : accès à l'écran refusé")
+                expliquer()
+            } catch {
+                Journal.ecrire("capture : \(error.localizedDescription)")
+                signaler(error.localizedDescription)
+            }
+        }
+    }
+
+    private func signaler(_ detail: String) {
+        let alerte = NSAlert()
+        alerte.messageText = "La capture n'a pas été enregistrée"
+        alerte.informativeText = detail
+        NSApplication.shared.activate()
+        alerte.runModal()
+    }
+
+    private struct Echec: LocalizedError {
+        let errorDescription: String?
+    }
+
+    /// `zone` : en points, dans le repère d'AppKit. `nil` pour l'écran entier.
+    @concurrent
+    private nonisolated static func capturer(
+        _ zone: CGRect?, dans cadre: CGRect, ecran: CGDirectDisplayID, vers dossier: URL
+    ) async throws {
+        let contenu = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+        guard let affichage = contenu.displays.first(where: { $0.displayID == ecran }) else {
+            throw Echec(errorDescription: "Cet écran n'est plus disponible.")
+        }
+        // La capsule, le plateau et le voile appartiennent à l'app : ils n'apparaissent pas dans l'image.
+        let moi = ProcessInfo.processInfo.processIdentifier
+        let filtre = SCContentFilter(
+            display: affichage, excludingApplications: contenu.applications.filter { $0.processID == moi },
+            exceptingWindows: []
+        )
+        filtre.includeMenuBar = true
+
+        let echelle = CGFloat(filtre.pointPixelScale)
+        let locale = Zone.locale(zone ?? cadre, dans: cadre, echelle: echelle)
+        let reglages = SCStreamConfiguration()
+        reglages.sourceRect = locale
+        reglages.width = Int((locale.width * echelle).rounded())
+        reglages.height = Int((locale.height * echelle).rounded())
+        reglages.captureResolution = .best
+        reglages.showsCursor = false
+        let image = try await SCScreenshotManager.captureImage(contentFilter: filtre, configuration: reglages)
+        try ecrire(image, echelle: echelle, dans: dossier)
+    }
+
+    private nonisolated static func ecrire(_ image: CGImage, echelle: CGFloat, dans dossier: URL) throws {
+        let donnees = NSMutableData()
+        // La densité indique la taille réelle d'une image prise sur un écran Retina.
+        let proprietes = [
+            kCGImagePropertyDPIWidth: 72 * echelle, kCGImagePropertyDPIHeight: 72 * echelle,
+        ] as CFDictionary
+        guard let sortie = CGImageDestinationCreateWithData(donnees, UTType.png.identifier as CFString, 1, nil) else {
+            throw Echec(errorDescription: "L'image n'a pas pu être préparée.")
+        }
+        CGImageDestinationAddImage(sortie, image, proprietes)
+        guard CGImageDestinationFinalize(sortie) else {
+            throw Echec(errorDescription: "L'image n'a pas pu être préparée.")
+        }
+        try FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)
+        // Écriture en une fois : le compteur ne voit jamais un fichier incomplet.
+        try (donnees as Data).write(to: NomCapture.libre(dans: dossier), options: .atomic)
+    }
+}

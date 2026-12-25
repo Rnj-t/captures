@@ -105,7 +105,7 @@ final class CapsuleControleur {
         nouveau.orderFrontRegardless()
     }
 
-    private func fermerPlateau() {
+    func fermerPlateau() {
         plateau?.close()
         plateau = nil // Fermé, le plateau n'occupe plus de mémoire.
         modele.plateauOuvert = false
