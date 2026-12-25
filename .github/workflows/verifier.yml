@@ -34,6 +34,8 @@ jobs:
         run: scripts/importer-certificat.sh
       - name: Construire l'app pour Mac Apple silicon et Intel
         run: scripts/construire.sh --arch arm64 --arch x86_64
+      - name: Essayer l'icône
+        run: scripts/essayer-icone.sh
       # Contrôle les gestes, le focus et la mémoire. L'aspect du verre se juge sur un vrai Mac.
       - name: Essayer les gestes
         run: |

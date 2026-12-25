@@ -4,6 +4,8 @@
 <dict>
 	<key>CFBundleDevelopmentRegion</key><string>fr</string>
 	<key>CFBundleExecutable</key><string>Captures</string>
+	<key>CFBundleIconFile</key><string>Icone</string>
+	<key>CFBundleIconName</key><string>Icone</string>
 	<key>CFBundleIdentifier</key><string>io.github.rnj-t.captures</string>
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
 	<key>CFBundleName</key><string>Captures</string>
