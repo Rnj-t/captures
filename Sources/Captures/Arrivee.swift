@@ -10,9 +10,12 @@ final class Arrivee {
     let vignette: Vignette
     let carte: Carte
     let passage = Passage()
+    /// Vrai si la copie automatique l'a déjà placée dans le presse-papiers.
+    let copiee: Bool
     fileprivate(set) var epinglee: Bool
 
-    init(vignette: Vignette, carte: Carte) {
+    init(vignette: Vignette, carte: Carte, copiee: Bool) {
+        self.copiee = copiee
         self.vignette = vignette
         self.carte = carte
         epinglee = Epingle.lire(vignette.id)
@@ -53,12 +56,12 @@ final class ArriveeControleur {
     // MARK: Ouvrir et fermer
 
     /// `preparer` est appelé juste avant l'affichage ; ce qu'il renvoie, juste après.
-    func montrer(_ url: URL, preparer: @escaping () -> () -> Void) {
+    func montrer(_ url: URL, copiee: Bool, preparer: @escaping () -> () -> Void) {
         fermer()
         lecture = Task { [weak self] in
             guard let (vignette, carte) = await Self.lire(url), !Task.isCancelled, let self else { return }
             let apres = preparer()
-            ouvrir(Arrivee(vignette: vignette, carte: carte))
+            ouvrir(Arrivee(vignette: vignette, carte: carte, copiee: copiee))
             apres()
         }
     }
@@ -92,7 +95,7 @@ final class ArriveeControleur {
             replacer()
         }
         echap.activer()
-        annoncerVoiceOver("Capture enregistrée", depuis: panneau)
+        annoncerVoiceOver(arrivee.copiee ? "Capture enregistrée et copiée" : "Capture enregistrée", depuis: panneau)
         programmer(Self.delai)
     }
 
@@ -206,6 +209,7 @@ private struct ArriveeVue: View {
     let supprimer: () -> Void
     let copier: () -> Void
     let glisser: (Bool) -> Void
+    @Environment(\.colorScheme) private var apparence
 
     private var capsule: UnitPoint {
         let hauteur = arrivee.carte.taille.height
@@ -216,7 +220,7 @@ private struct ArriveeVue: View {
         VStack(spacing: Carte.ecart) {
             image
             HStack(spacing: 0) {
-                Text("Enregistrée")
+                Text(arrivee.copiee ? "Enregistrée et copiée" : "Enregistrée")
                     .font(.system(size: 14, weight: .semibold))
                     .padding(.leading, 8)
                 Spacer(minLength: 0)
@@ -225,12 +229,14 @@ private struct ArriveeVue: View {
                     icone: arrivee.epinglee ? "pin.fill" : "pin", action: epingler
                 )
                 bouton("Supprimer", icone: "trash", action: supprimer)
-                bouton("Copier la capture", icone: "square.on.square", action: copier)
+                if !arrivee.copiee {
+                    bouton("Copier la capture", icone: "square.on.square", action: copier)
+                }
             }
         }
         .padding(Carte.bord)
         .frame(width: arrivee.carte.taille.width, height: arrivee.carte.taille.height)
-        .glassEffect(.regular, in: .rect(cornerRadius: 28))
+        .glassEffect(.teinte(apparence), in: .rect(cornerRadius: 28))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Nouvelle capture enregistrée")
         .passage(arrivee.passage, capsule: capsule, enHaut: coin.estEnHaut)

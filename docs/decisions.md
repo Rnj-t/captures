@@ -12,9 +12,10 @@ Décisions prises le 25 décembre 2026.
 | Technologie | Swift natif | CAP-1 |
 | Style | Propre à l'app, en Liquid Glass | CAP-1, CAP-19 |
 | Capture | L'app capture elle-même l'écran, en PNG, sans la capsule ni le pointeur | CAP-4 |
-| Raccourci | `⇧⌘2`, modifiable dans les réglages | CAP-4, CAP-17 |
+| Raccourci | `⇧⌘2`, modifiable dans les réglages. Il faut ⌘ ou ⌃, mais pas ⌘ seul : `⌘C` cesserait de marcher dans les autres apps | CAP-4, CAP-17 |
 | Autorisation d'écran | Expliquée au premier lancement, puis au clic sur le bouton de capture | CAP-5 |
 | Dossier | Choisi au premier lancement | CAP-13 |
+| Changer de dossier | L’app propose de déplacer les captures ou de les laisser en place. Aucun fichier n’est remplacé | CAP-17 |
 | Copie automatique | Réglable, désactivée au départ, jamais pour AirDrop | CAP-12 |
 | AirDrop | Les images reçues de l'iPhone rejoignent les captures | CAP-15, CAP-16 |
 | Photos HEIC | Original conservé, copie en JPEG | CAP-16 |

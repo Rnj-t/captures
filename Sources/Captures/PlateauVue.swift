@@ -6,6 +6,8 @@ struct PlateauVue: View {
     let plateau: Plateau
     let controleur: PlateauControleur
 
+    @Environment(\.colorScheme) private var apparence
+
     private var enHaut: Bool { modele.coin.estEnHaut }
     private var aGauche: Bool { modele.coin.estAGauche }
 
@@ -22,7 +24,7 @@ struct PlateauVue: View {
         }
         .frame(width: plateau.taille.width, height: plateau.taille.height)
         .clipShape(.rect(cornerRadius: 32))
-        .glassEffect(.regular, in: .rect(cornerRadius: 32))
+        .glassEffect(.teinte(apparence), in: .rect(cornerRadius: 32))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Plateau de captures")
         .passage(plateau.passage, capsule: capsule, enHaut: enHaut)

@@ -7,18 +7,18 @@ import UniformTypeIdentifiers
 /// De la visée au fichier enregistré.
 @MainActor
 final class Capture {
-    private let dossier: URL
+    private let dossier: () -> URL
     private let autorisation: Autorisation
     private let expliquer: () -> Void
-    private let enregistree: (URL) -> Void
+    private let enregistree: (URL) async -> Void
     private let visee = Visee()
     private var enregistrements = 0
     var enVisee: Bool { visee.estActive }
     var estAuRepos: Bool { !visee.estActive && enregistrements == 0 }
 
     init(
-        dossier: URL, autorisation: Autorisation, expliquer: @escaping () -> Void,
-        enregistree: @escaping (URL) -> Void
+        dossier: @escaping () -> URL, autorisation: Autorisation, expliquer: @escaping () -> Void,
+        enregistree: @escaping (URL) async -> Void
     ) {
         self.dossier = dossier
         self.autorisation = autorisation
@@ -49,7 +49,7 @@ final class Capture {
         Task {
             defer { enregistrements -= 1 }
             do {
-                enregistree(try await Self.capturer(zone, dans: cadre, ecran: numero.uint32Value, vers: dossier))
+                await enregistree(try await Self.capturer(zone, dans: cadre, ecran: numero.uint32Value, vers: dossier()))
             } catch let erreur as SCStreamError where erreur.code == .userDeclined {
                 Journal.ecrire("capture : accès à l'écran refusé")
                 expliquer()

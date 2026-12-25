@@ -1,4 +1,5 @@
 import AppKit
+import CapturesCoeur
 import Observation
 import ServiceManagement
 import SwiftUI
@@ -32,23 +33,93 @@ final class Connexion {
     }
 }
 
+/// Attend le nouveau raccourci. Pendant ce temps, l'ancien ne lance pas de capture.
+@MainActor
+@Observable
+final class EcouteRaccourci {
+    private(set) var active = false
+    private(set) var refus: String?
+    @ObservationIgnored private let raccourci: Raccourci
+    @ObservationIgnored private var moniteur: Any?
+
+    init(raccourci: Raccourci) { self.raccourci = raccourci }
+
+    var aide: String { refus ?? (active ? "Appuyez sur les touches, ou Échap." : "Cliquez pour le modifier.") }
+
+    func commencer() {
+        guard !active else { return arreter() }
+        refus = nil
+        active = true
+        raccourci.desactiver()
+        moniteur = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] evenement in
+            self?.recevoir(evenement)
+            return nil
+        }
+    }
+
+    func arreter() {
+        guard active else { return }
+        active = false
+        refus = nil
+        if let moniteur { NSEvent.removeMonitor(moniteur) }
+        moniteur = nil
+        raccourci.activer()
+    }
+
+    private func recevoir(_ evenement: NSEvent) {
+        guard !evenement.isARepeat else { return }
+        let code = Int(evenement.keyCode)
+        if code == 53 { return arreter() } // Échap garde l'ancien.
+        guard let nom = Combinaison.nom(code: code, caractere: evenement.characters(byApplyingModifiers: [])) else {
+            refus = "Choisissez une lettre ou un chiffre."
+            return
+        }
+        let touches: [(NSEvent.ModifierFlags, Int)] = [
+            (.command, Combinaison.commande), (.shift, Combinaison.majuscule),
+            (.option, Combinaison.option), (.control, Combinaison.controle),
+        ]
+        let modificateurs = touches.filter { evenement.modifierFlags.contains($0.0) }.reduce(0) { $0 | $1.1 }
+        let nouvelle = Combinaison(code: code, modificateurs: modificateurs, nom: nom)
+        if let raison = nouvelle.refus {
+            refus = raison
+        } else if Raccourci.reserve(nouvelle) {
+            refus = "Déjà utilisé par macOS."
+        } else if raccourci.changer(nouvelle) {
+            Preferences.partagees.raccourci = nouvelle
+            arreter()
+        } else {
+            raccourci.desactiver() // L'ancien a été rétabli, mais l'écoute continue.
+            refus = "Déjà pris par une autre app."
+        }
+    }
+}
+
 /// Fenêtre des réglages. C'est la seule de l'app à prendre le focus, parce qu'on l'a demandée.
 @MainActor
 final class ReglagesControleur: NSObject, NSWindowDelegate {
+    private let modele: Modele
     private let miseAJour: MiseAJour
+    private let dossierChange: () -> Void
     private let connexion = Connexion()
+    private let ecoute: EcouteRaccourci
     private(set) var fenetre: NSWindow?
+    /// Vrai quand un redémarrage ferait perdre un choix en cours.
+    var estOccupe: Bool { ecoute.active || fenetre?.attachedSheet != nil }
 
-    init(miseAJour: MiseAJour) {
+    init(modele: Modele, miseAJour: MiseAJour, raccourci: Raccourci, dossierChange: @escaping () -> Void) {
+        self.modele = modele
         self.miseAJour = miseAJour
+        self.dossierChange = dossierChange
+        ecoute = EcouteRaccourci(raccourci: raccourci)
     }
 
     func ouvrir() {
         connexion.relire()
         if fenetre == nil {
-            let nouvelle = FenetreReglages(contentViewController: NSHostingController(
-                rootView: ReglagesVue(miseAJour: miseAJour, connexion: connexion)
-            ))
+            let nouvelle = FenetreReglages(contentViewController: NSHostingController(rootView: ReglagesVue(
+                modele: modele, miseAJour: miseAJour, connexion: connexion, ecoute: ecoute,
+                changerDossier: { [weak self] in self?.changerDossier() }
+            )))
             nouvelle.title = "Réglages de Captures"
             nouvelle.styleMask = [.titled, .closable]
             nouvelle.isReleasedWhenClosed = false
@@ -64,8 +135,66 @@ final class ReglagesControleur: NSObject, NSWindowDelegate {
     /// L'accord a pu être donné entre-temps dans Réglages Système.
     func windowDidBecomeKey(_ notification: Notification) { connexion.relire() }
 
+    /// Sans le clavier, l'écoute ne recevrait plus rien et l'ancien raccourci resterait coupé.
+    func windowDidResignKey(_ notification: Notification) { ecoute.arreter() }
+
     /// Fermée, la fenêtre n'occupe plus de mémoire.
-    func windowWillClose(_ notification: Notification) { fenetre = nil }
+    func windowWillClose(_ notification: Notification) {
+        ecoute.arreter()
+        fenetre = nil
+    }
+
+    // MARK: Dossier
+
+    private func changerDossier() {
+        guard let fenetre, fenetre.attachedSheet == nil, !modele.enDeplacement else { return }
+        Task {
+            let choix = NSOpenPanel()
+            choix.canChooseFiles = false
+            choix.canChooseDirectories = true
+            choix.canCreateDirectories = true
+            choix.directoryURL = modele.dossier.deletingLastPathComponent()
+            choix.prompt = "Choisir"
+            choix.message = "Les captures iront dans un dossier « Captures », à l'endroit choisi."
+            guard await choix.beginSheetModal(for: fenetre) == .OK, let url = choix.url else { return }
+            choix.orderOut(nil)
+            let ancien = modele.dossier
+            let nouveau = Emplacement.dossier(choisi: url)
+            guard nouveau.standardizedFileURL.path != ancien.standardizedFileURL.path else { return }
+
+            var deplacer = false
+            if modele.nombre > 0 {
+                let alerte = NSAlert()
+                alerte.messageText = modele.nombre > 1
+                    ? "Déplacer aussi vos \(modele.nombre) captures ?" : "Déplacer aussi votre capture ?"
+                alerte.informativeText = "Laissées dans l'ancien dossier, elles restent sur le Mac mais n'apparaissent plus dans Captures."
+                alerte.addButton(withTitle: "Déplacer")
+                alerte.addButton(withTitle: "Laisser en place")
+                alerte.addButton(withTitle: "Annuler")
+                let reponse = await alerte.beginSheetModal(for: fenetre)
+                guard reponse != .alertThirdButtonReturn else { return }
+                deplacer = reponse == .alertFirstButtonReturn
+            }
+            dossierChange()
+            do {
+                let restees = try await modele.changer(dossier: nouveau, deplacer: deplacer)
+                if restees > 0 {
+                    signaler("Des captures n'ont pas pu être déplacées", restees > 1
+                        ? "\(restees) images sont restées dans l'ancien dossier." : "Une image est restée dans l'ancien dossier.")
+                }
+            } catch {
+                journaliser("dossier", error)
+                signaler("Ce dossier ne peut pas être utilisé", "Captures garde l'emplacement précédent.")
+            }
+        }
+    }
+
+    private func signaler(_ titre: String, _ detail: String) {
+        let alerte = NSAlert()
+        alerte.messageText = titre
+        alerte.informativeText = detail
+        if let fenetre { alerte.beginSheetModal(for: fenetre) } else { alerte.runModal() }
+    }
 }
 
 /// L'app n'a pas de barre de menus : ⌘W est traité ici.
@@ -81,47 +210,137 @@ private final class FenetreReglages: NSWindow {
 }
 
 private struct ReglagesVue: View {
+    let modele: Modele
     let miseAJour: MiseAJour
     let connexion: Connexion
+    let ecoute: EcouteRaccourci
+    let changerDossier: () -> Void
+    @Bindable var preferences = Preferences.partagees
+
+    private var lieu: String {
+        let parent = modele.dossier.deletingLastPathComponent().path(percentEncoded: false)
+        let nom = "\(modele.dossier.lastPathComponent), dans \(FileManager.default.displayName(atPath: parent))"
+        return FileManager.default.isUbiquitousItem(at: modele.dossier) ? "\(nom), synchronisé avec iCloud" : nom
+    }
 
     var body: some View {
-        Form {
-            Section("Général") {
-                Toggle("Ouvrir Captures à la connexion", isOn: Binding(
-                    get: { connexion.active }, set: { connexion.changer($0) }
-                ))
-                if connexion.aApprouver {
-                    LabeledContent("macOS attend votre accord.") {
-                        Button("Ouvrir Réglages Système") { SMAppService.openSystemSettingsLoginItems() }
-                    }
-                } else if connexion.echec {
-                    Text("macOS a refusé ce changement.").foregroundStyle(.secondary)
-                }
-            }
-            Section {
-                LabeledContent("Version", value: miseAJour.situation)
-                if miseAJour.possible {
+        VStack(spacing: 0) {
+            Form {
+                Section {
                     LabeledContent {
-                        Button(miseAJour.commande) { miseAJour.chercher() }
-                            .disabled(miseAJour.etat == .recherche)
+                        Button(ecoute.active ? "Touches…" : preferences.raccourci.texte) { ecoute.commencer() }
+                            .accessibilityLabel(ecoute.active
+                                ? "Appuyez sur le nouveau raccourci"
+                                : "Modifier le raccourci, actuellement \(preferences.raccourci.texte)")
                     } label: {
-                        if let echec = miseAJour.echec { Text(echec) }
+                        Text("Raccourci de capture")
+                        Text(ecoute.aide)
+                    }
+                    Toggle(isOn: $preferences.copieAutomatique) {
+                        Text("Copier automatiquement")
+                        Text(preferences.copieAutomatique
+                            ? "Chaque capture remplace le presse-papiers." : "Le presse-papiers n'est pas touché.")
+                    }
+                    LabeledContent {
+                        Button("Modifier…", action: changerDossier)
+                            .disabled(modele.enDeplacement)
+                            .accessibilityLabel("Modifier le dossier des captures")
+                    } label: {
+                        Text("Dossier des captures")
+                        Text(modele.enDeplacement ? "Déplacement en cours…" : lieu)
                     }
                 }
-            } header: {
-                Text("Mise à jour")
-            } footer: {
-                Text(miseAJour.possible
-                    ? "Une nouvelle version s'installe toute seule quand l'app ne sert pas, puis Captures se rouvre."
-                    : "Cette app a été construite à la main : elle ne se met pas à jour.")
-                    .foregroundStyle(.secondary)
+                Section {
+                    Toggle("Ouvrir Captures à la connexion", isOn: Binding(
+                        get: { connexion.active }, set: { connexion.changer($0) }
+                    ))
+                    if connexion.aApprouver {
+                        LabeledContent("macOS attend votre accord.") {
+                            Button("Ouvrir Réglages Système") { SMAppService.openSystemSettingsLoginItems() }
+                        }
+                    } else if connexion.echec {
+                        Text("macOS a refusé ce changement.").foregroundStyle(.secondary)
+                    }
+                }
+                Section {
+                    Picker("Apparence", selection: $preferences.apparence) {
+                        ForEach(Apparence.allCases, id: \.self) { Text($0.nom) }
+                    }
+                    .pickerStyle(.segmented)
+                    LabeledContent {
+                        HStack(spacing: 0) {
+                            ForEach(Teinte.allCases, id: \.self) { teinte in
+                                PastilleTeinte(teinte: teinte, choisie: preferences.teinte == teinte) {
+                                    preferences.teinte = teinte
+                                }
+                            }
+                        }
+                    } label: {
+                        Text("Teinte du verre")
+                        Text(preferences.teinte.nom)
+                    }
+                }
             }
-            Section {
+            .formStyle(.grouped)
+            .scrollDisabled(true)
+            .fixedSize(horizontal: false, vertical: true)
+
+            HStack {
+                Spacer()
                 Button("Quitter Captures") { NSApplication.shared.terminate(nil) }
             }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 14)
+
+            Divider().padding(.horizontal, 20)
+            miseAJourDiscrete
         }
-        .formStyle(.grouped)
         .frame(width: 460)
-        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// L'état ne se clique pas ; le bouton dit toujours ce qu'il fait.
+    private var miseAJourDiscrete: some View {
+        VStack(spacing: 2) {
+            HStack(spacing: 10) {
+                Text("Version \(miseAJour.situation)").foregroundStyle(.secondary)
+                if miseAJour.possible {
+                    Button(miseAJour.commande) { miseAJour.chercher() }
+                        .buttonStyle(.link)
+                        .disabled(miseAJour.etat == .recherche)
+                }
+            }
+            if let echec = miseAJour.echec { Text(echec).foregroundStyle(.secondary) }
+        }
+        .font(.system(size: 12))
+        .padding(.vertical, 12)
+    }
+}
+
+private struct PastilleTeinte: View {
+    let teinte: Teinte
+    let choisie: Bool
+    let choisir: () -> Void
+
+    var body: some View {
+        Button(action: choisir) {
+            pastille
+                .frame(width: 18, height: 18)
+                .padding(3)
+                .overlay { if choisie { Circle().strokeBorder(Color.accentColor, lineWidth: 2) } }
+                .frame(width: 30, height: 30)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .help(teinte.nom)
+        .accessibilityLabel(teinte.nom)
+        .accessibilityAddTraits(choisie ? .isSelected : [])
+    }
+
+    @ViewBuilder private var pastille: some View {
+        if let couleur = teinte.couleur {
+            Circle().fill(Color(red: couleur.rouge / 255, green: couleur.vert / 255, blue: couleur.bleu / 255))
+        } else {
+            Image(systemName: "circle.slash").resizable().foregroundStyle(.secondary)
+        }
     }
 }

@@ -127,6 +127,8 @@ struct AutorisationVue: View {
     let rouvrir: () -> Void
     let fermer: () -> Void
 
+    @Environment(\.colorScheme) private var apparence
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Image(systemName: "plus.viewfinder")
@@ -175,7 +177,7 @@ struct AutorisationVue: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(30)
         .frame(width: 380)
-        .glassEffect(.regular, in: .rect(cornerRadius: 36))
+        .glassEffect(.teinte(apparence), in: .rect(cornerRadius: 36))
         .padding(Mesures.ombre)
     }
 

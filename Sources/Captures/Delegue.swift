@@ -7,18 +7,32 @@ final class Delegue: NSObject, NSApplicationDelegate {
     private let autorisation = Autorisation()
     private lazy var explication = AutorisationControleur(autorisation: autorisation)
     private lazy var capture: Capture = Capture(
-        dossier: modele.dossier, autorisation: autorisation, expliquer: { [weak self] in self?.explication.ouvrir() },
+        dossier: { [modele] in modele.dossier }, autorisation: autorisation, expliquer: { [weak self] in self?.explication.ouvrir() },
         enregistree: { [weak self] url in
+            guard let self else { return }
+            var copiee = false
+            if Preferences.partagees.copieAutomatique {
+                do {
+                    try await PressePapiers.copier([url])
+                    copiee = true
+                } catch { journaliser("copie automatique", error) }
+            }
             // Une nouvelle visée a déjà commencé : la carte gênerait.
-            guard let self, !capture.enVisee else { return }
-            capsule?.annoncer(url)
+            guard !capture.enVisee else { return }
+            capsule?.annoncer(url, copiee: copiee)
         }
     )
-    private lazy var reglages = ReglagesControleur(miseAJour: miseAJour)
-    private var raccourci: Raccourci?
+    private lazy var reglages = ReglagesControleur(
+        modele: modele, miseAJour: miseAJour, raccourci: raccourci,
+        dossierChange: { [weak self] in self?.capsule?.fermerPlateau() }
+    )
+    private lazy var raccourci: Raccourci = Raccourci(.capture, combinaison: Preferences.partagees.raccourci) { [weak self] in
+        self?.capturer()
+    }
     private var capsule: CapsuleControleur?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        Preferences.partagees.apparence.appliquer()
         capsule = CapsuleControleur(
             modele: modele, miseAJour: miseAJour, autorisation: autorisation,
             capturer: { [weak self] in self?.capturer() },
@@ -28,9 +42,9 @@ final class Delegue: NSObject, NSApplicationDelegate {
         miseAJour.peutRedemarrer = { [weak self] in
             guard let self else { return false }
             return capsule?.estAuRepos == true && !explication.estOuvert && capture.estAuRepos
+                && !modele.enDeplacement && !reglages.estOccupe
         }
-        raccourci = Raccourci(.capture) { [weak self] in self?.capturer() }
-        raccourci?.activer()
+        raccourci.activer()
         modele.surveiller()
         explication.ouvrirAuPremierLancement()
         miseAJour.demarrer()

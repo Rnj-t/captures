@@ -61,6 +61,7 @@ private struct MessageVue: View {
     let texte: String
     let passage: Passage
     let annuler: (() -> Void)?
+    @Environment(\.colorScheme) private var apparence
 
     var body: some View {
         HStack(spacing: 2) {
@@ -76,7 +77,7 @@ private struct MessageVue: View {
         .padding(.trailing, annuler == nil ? 20 : 8)
         .frame(height: 56)
         .fixedSize()
-        .glassEffect(.regular, in: .capsule)
+        .glassEffect(.teinte(apparence), in: .capsule)
         .passage(passage, capsule: .center, enHaut: false)
         .padding(Mesures.ombre)
     }

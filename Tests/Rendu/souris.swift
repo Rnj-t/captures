@@ -113,6 +113,34 @@ case "menu": // Clic droit sur la capsule, photo du menu, puis clic sur sa premi
     photo.arguments = ["-x", options[3]]
     try? photo.run(); photo.waitUntilExit()
     cliquer(CGPoint(x: c["X"]! + 50, y: c["Y"]! + 18)); exit(0)
+case "nommer": // Clique sur l'élément dont le nom commence par ce texte, comme le ferait VoiceOver.
+    func lire(_ element: AXUIElement, _ attribut: String) -> CFTypeRef? {
+        var valeur: CFTypeRef?
+        return AXUIElementCopyAttributeValue(element, attribut as CFString, &valeur) == .success ? valeur : nil
+    }
+    var noms: [String] = []
+    func chercher(_ element: AXUIElement) -> AXUIElement? {
+        let role = lire(element, kAXRoleAttribute) as? String ?? ""
+        let textes = [kAXDescriptionAttribute, kAXTitleAttribute, "AXAttributedDescription"].compactMap { lire(element, $0) as? String }
+        if [kAXButtonRole, kAXCheckBoxRole, kAXRadioButtonRole, "AXSwitch", "AXLink"].contains(role) {
+            noms.append("\(role) \(textes)")
+            if textes.contains(where: { $0.hasPrefix(options[3]) }) { return element }
+        }
+        for enfant in lire(element, kAXChildrenAttribute) as? [AXUIElement] ?? [] {
+            if let trouve = chercher(enfant) { return trouve }
+        }
+        return nil
+    }
+    let app = AXUIElementCreateApplication(pid_t(options[2])!)
+    guard let element = chercher(app), let position = lire(element, kAXPositionAttribute), let mesure = lire(element, kAXSizeAttribute) else {
+        print("« \(options[3]) » absent. Présents : \(noms)"); exit(1)
+    }
+    var origine = CGPoint.zero, taille = CGSize.zero
+    AXValueGetValue(position as! AXValue, .cgPoint, &origine)
+    AXValueGetValue(mesure as! AXValue, .cgSize, &taille)
+    cliquer(CGPoint(x: origine.x + taille.width / 2, y: origine.y + taille.height / 2)); exit(0)
+case "k": // ⌘K, refusé, ou ⌃⌥K.
+    taper(40, options[2] == "seul" ? .maskCommand : [.maskControl, .maskAlternate]); exit(0)
 case "fermer": taper(13, .maskCommand); exit(0)
 case "annuler":
     guard let message = fenetres(options[2]).first(where: { $0.height == 56 && $0.width != 208 && $0.width != 122 }) else {

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Ouvre les réglages par le clic droit sur la capsule, puis les ferme avec ⌘W.
+# Ouvre les réglages par le clic droit, les ferme avec ⌘W, change chaque choix et vérifie son effet.
 # Sur la machine de GitHub seulement : il prend la main sur la souris et le clavier.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -20,3 +20,38 @@ build/souris fermer; sleep 1
 if ouverte; then echo "Les réglages sont restés ouverts" >&2; exit 1; fi
 kill -0 $app
 echo "Réglages : fermés avec ⌘W, l'app tourne toujours"
+
+# Les choix, puis leur effet après un redémarrage.
+domaine=io.github.rnj-t.captures
+oublier() { for cle in raccourciTouche raccourciModificateurs raccourciNom copieAutomatique teinte apparence; do defaults delete $domaine $cle 2>/dev/null || true; done; }
+trap 'screencapture -x "$sortie/reglages-fin.png" || true; kill $app 2>/dev/null || true; oublier' EXIT
+echouer() { echo "$1" >&2; exit 1; }
+garde() { local v; v=$(defaults read $domaine "$1" 2>/dev/null || echo absent); [ "$v" = "$2" ] || echouer "$1 : attendu $2, trouvé $v"; }
+nommer() { build/souris nommer "$app" "$1"; sleep 0.6; }
+build/souris eloigner; build/souris menu "$app" "$sortie/menu.png"; sleep 1.5; ouverte || echouer "Les réglages ne se rouvrent pas"
+
+nommer "Modifier le raccourci"; build/souris k seul; sleep 0.4; screencapture -x "$sortie/reglages-refus.png"
+garde raccourciNom absent; build/souris echap; sleep 0.4
+nommer "Modifier le raccourci"; build/souris k; sleep 0.5
+garde raccourciNom K; garde raccourciModificateurs 6144
+echo "Raccourci : ⌘K refusé, Échap garde l'ancien, ⌃⌥K accepté"
+nommer "Copier automatiquement"; garde copieAutomatique 1
+nommer "Sombre"; garde apparence sombre
+nommer "Violet"; garde teinte violet
+sleep 0.5; screencapture -x "$sortie/reglages-choisis.png"
+echo "Copie automatique, apparence et teinte : choix enregistrés"
+nommer "Modifier le dossier"; sleep 1.5; screencapture -x "$sortie/reglages-dossier.png"
+build/souris echap; sleep 1; garde dossier absent; ouverte || echouer "Annuler le dossier a fermé les réglages"
+echo "Dossier : annuler garde l'emplacement"
+build/souris fermer; sleep 0.5; kill $app; wait $app 2>/dev/null || true
+
+dossier="$(mktemp -d)/Captures"
+build/Captures.app/Contents/MacOS/Captures -dossier "$dossier" -coin basDroite -autorisationExpliquee YES & app=$!
+sleep 3; printf vide | pbcopy
+build/souris k; sleep 0.7; build/souris zone 100 120 320 240; sleep 2.5
+screencapture -x "$sortie/reglages-carte.png"
+[ "$(find "$dossier" -name '*.png' | wc -l | tr -d ' ')" = 1 ] || echouer "⌃⌥K n'a rien capturé après le redémarrage"
+osascript -e 'clipboard info' | grep -q PNGf || echouer "Copie automatique : presse-papiers sans image"
+build/souris raccourci; sleep 0.7; build/souris zone 100 120 320 240; sleep 2
+[ "$(find "$dossier" -name '*.png' | wc -l | tr -d ' ')" = 1 ] || echouer "L'ancien raccourci capture encore"
+echo "Après un redémarrage : ⌃⌥K capture et copie, ⇧⌘2 ne fait plus rien"

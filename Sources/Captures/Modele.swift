@@ -20,19 +20,45 @@ final class Modele {
         didSet { UserDefaults.standard.set(coin.rawValue, forKey: "coin") }
     }
 
-    @ObservationIgnored let dossier: URL
+    private(set) var dossier: URL
+    /// Vrai pendant que les captures changent de dossier : l'app ne doit pas redémarrer.
+    private(set) var enDeplacement = false
     @ObservationIgnored private var source: (any DispatchSourceFileSystemObject)?
     @ObservationIgnored private var lecture: Task<Void, Never>?
 
     init() {
         let reglages = UserDefaults.standard
         coin = reglages.string(forKey: "coin").flatMap(Coin.init) ?? .basDroite
-        // Le choix du dossier arrive avec CAP-13. D'ici là : Images/Captures.
+        // Au départ : Images/Captures.
         dossier = reglages.string(forKey: "dossier").map { URL(filePath: $0, directoryHint: .isDirectory) }
             ?? .picturesDirectory.appending(path: "Captures", directoryHint: .isDirectory)
     }
 
+    /// Les prochaines captures vont dans ce dossier. Renvoie le nombre d'images qui n'ont pas pu être déplacées.
+    func changer(dossier nouveau: URL, deplacer: Bool) async throws -> Int {
+        guard !enDeplacement else { return 0 }
+        try FileManager.default.createDirectory(at: nouveau, withIntermediateDirectories: true)
+        guard FileManager.default.isWritableFile(atPath: nouveau.path(percentEncoded: false)) else {
+            throw CocoaError(.fileWriteNoPermission)
+        }
+        let ancien = dossier
+        dossier = nouveau
+        UserDefaults.standard.set(nouveau.path(percentEncoded: false), forKey: "dossier")
+        enDeplacement = true
+        let restees = deplacer ? await Self.deplacer(de: ancien, vers: nouveau) : 0
+        enDeplacement = false
+        surveiller()
+        return restees
+    }
+
+    @concurrent
+    private nonisolated static func deplacer(de ancien: URL, vers nouveau: URL) async -> Int {
+        Emplacement.deplacer(de: ancien, vers: nouveau)
+    }
+
     func surveiller() {
+        // Le compte est refait une seule fois, quand toutes les images sont arrivées.
+        guard !enDeplacement else { return }
         source?.cancel()
         source = nil
         // Tant que le dossier n'existe pas, on attend sa création dans le dossier parent.

@@ -23,6 +23,7 @@ struct CapsuleVue: View {
     let deposer: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var sansAnimation
+    @Environment(\.colorScheme) private var apparence
     @Namespace private var verre
 
     private var gabarit: Gabarit { modele.gabarit }
@@ -38,9 +39,9 @@ struct CapsuleVue: View {
                             .frame(width: gabarit.hauteur, height: gabarit.hauteur)
                             .contentShape(.circle)
                     }
-                    .help(autorisation.accordee ? "Nouvelle capture (⇧⌘2)" : "Autoriser la capture d'écran")
+                    .help(autorisation.accordee ? "Nouvelle capture (\(Preferences.partagees.raccourci.texte))" : "Autoriser la capture d'écran")
                     .accessibilityLabel(autorisation.accordee ? "Nouvelle capture" : "Nouvelle capture, à autoriser")
-                    .glassEffect(.regular.interactive(), in: .capsule)
+                    .glassEffect(.teinte(apparence).interactive(), in: .capsule)
                     .glassEffectID("bouton", in: verre)
                     .glassEffectTransition(.matchedGeometry)
                 }
@@ -52,7 +53,7 @@ struct CapsuleVue: View {
                 }
                 .accessibilityLabel(modele.plateauOuvert ? "Fermer le plateau" : "Ouvrir le plateau")
                 .accessibilityValue(modele.nombre == 0 ? "Aucune capture" : modele.nombre == 1 ? "1 capture" : "\(modele.nombre) captures")
-                .glassEffect(.regular.interactive(), in: .capsule)
+                .glassEffect(.teinte(apparence).interactive(), in: .capsule)
                 .glassEffectID("capsule", in: verre)
             }
         }

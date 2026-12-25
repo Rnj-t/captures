@@ -216,9 +216,9 @@ final class CapsuleControleur {
     // MARK: Carte d'arrivée et messages
 
     /// Montre la capture qui vient d'être enregistrée.
-    func annoncer(_ url: URL) {
+    func annoncer(_ url: URL, copiee: Bool) {
         guard !plateau.estOuvert, depart == nil else { return }
-        arrivee.montrer(url) { [weak self] in
+        arrivee.montrer(url, copiee: copiee) { [weak self] in
             self?.reveiller()
             // La carte sort de derrière la capsule, qui reste cliquable.
             return { self?.capsule.orderFrontRegardless() }
@@ -227,7 +227,7 @@ final class CapsuleControleur {
 
     func fermerCarte() { arrivee.fermer() }
 
-    private func dire(_ texte: String, annuler: (() -> Void)?) {
+    func dire(_ texte: String, annuler: (() -> Void)? = nil) {
         reveiller()
         message.dire(texte, annuler: annuler)
         capsule.orderFrontRegardless()
