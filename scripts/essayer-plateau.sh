@@ -1,0 +1,66 @@
+#!/bin/bash
+# Essaie le plateau : focus, copie, sélection, épingle, corbeille, Échap, puis 400 captures.
+# Sur la machine de GitHub seulement : il prend la main sur la souris et le clavier.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [ "${GITHUB_ACTIONS:-}" != true ]; then echo "À lancer sur GitHub seulement." >&2; exit 1; fi
+sortie=build/rendu; mkdir -p "$sortie"
+swiftc Tests/Rendu/souris.swift -o build/souris
+[ -x build/decor ] || swiftc Tests/Rendu/decor.swift -o build/decor
+echouer() { echo "$1" >&2; exit 1; }
+compter() { find "$dossier" -name '*.png' | wc -l | tr -d ' '; }
+images() { [ "$(compter)" = "$1" ] || echouer "$2 : attendu $1 image(s), trouvé $(compter)"; }
+ouvert() { build/souris taille "$app" | grep -q '^384x'; }
+marque=io.github.rnj-t.captures.epinglee
+lancer() { build/Captures.app/Contents/MacOS/Captures -dossier "$dossier" -coin basDroite -autorisationExpliquee YES & app=$!; sleep 3; }
+
+dossier="$(mktemp -d)/Captures"; mkdir "$dossier"
+for rang in 1 2 3; do # Des images 4:3, la 3 étant la plus récente.
+  sips -s format png -z 600 800 build/images/1.png --out "$dossier/$rang.png" >/dev/null; sleep 1.1
+done
+build/decor "$PWD/build/images/1.png" & decor=$!
+sleep 2; lancer
+trap 'screencapture -x "$sortie/plateau-fin.png" || true; tail -5 "$HOME/Library/Logs/Captures.log" 2>/dev/null || true; kill $app $decor 2>/dev/null || true' EXIT
+
+avant=$(lsappinfo front)
+build/souris clic; sleep 1.5; ouvert || echouer "Le plateau ne s'est pas ouvert ($(build/souris taille "$app" | tr '\n' ' '))"
+build/souris plateau "$app" survoler; sleep 0.5; screencapture -x "$sortie/plateau-ouvert.png"
+[ "$(lsappinfo front)" = "$avant" ] || echouer "Le plateau a pris le focus"
+echo "Ouvert, focus gardé par l'autre app"
+
+printf vide | pbcopy
+build/souris plateau "$app" copier; sleep 0.8
+osascript -e 'clipboard info' | grep -q PNGf || echouer "Copie : pas d'image dans le presse-papiers"
+echo "Copier : image dans le presse-papiers"
+
+build/souris plateau "$app" cocher; sleep 0.6; screencapture -x "$sortie/plateau-selection.png"
+build/souris plateau "$app" epingler; sleep 0.6
+xattr "$dossier/3.png" | grep -q "$marque" || echouer "Épingle absente"
+echo "Épingler : marque posée"
+
+build/souris plateau "$app" cocher; sleep 0.4; build/souris echap; sleep 0.6
+build/souris plateau "$app" supprimer; sleep 0.6; images 3 "Échap annule la sélection"
+echo "Échap : sélection annulée"
+# Le clic précédent est tombé sous la barre disparue : le plateau doit être resté ouvert.
+ouvert || echouer "Plateau fermé trop tôt"
+
+build/souris plateau "$app" cocher; sleep 0.4; build/souris plateau "$app" voisine; sleep 0.4
+build/souris plateau "$app" supprimer; sleep 0.8; screencapture -x "$sortie/plateau-supprimees.png"
+images 1 "Supprimer deux captures"
+build/souris annuler "$app"; sleep 1; images 3 "Annuler"
+xattr "$dossier/3.png" | grep -q "$marque" || echouer "Annuler : l'épingle est perdue"
+echo "Supprimer deux captures, puis annuler : remises en place, épingle comprise"
+
+build/souris plateau "$app" cocher; sleep 0.4; build/souris plateau "$app" supprimer; sleep 0.3
+kill $app; wait $app 2>/dev/null || true
+images 2 "Supprimer, puis quitter"; echo "Supprimer, puis quitter : capture bien partie"
+
+dossier="$(mktemp -d)/Captures"; mkdir "$dossier"
+for rang in $(seq 400); do cp "build/images/$((rang % $(ls build/images/*.png | wc -l) + 1)).png" "$dossier/$rang.png"; done
+lancer; build/souris clic; sleep 2; ouvert || echouer "400 captures : plateau absent"
+build/souris plateau "$app" defiler 300; sleep 1; screencapture -x "$sortie/plateau-400.png"
+memoire=$(footprint "$app" 2>/dev/null | sed -nE 's/.*[Ff]ootprint: ([0-9]+) MB.*/\1/p' | head -1)
+echo "400 captures, après défilement : ${memoire:-?} Mo, $(ps -o time= -p "$app" | tr -d ' ') de calcul"
+[ "${memoire:-0}" -lt 400 ] || echouer "Mémoire trop élevée"
+build/souris clic; sleep 1.5; ! ouvert || echouer "Le plateau ne s'est pas fermé"
+echo "Plateau fermé par la capsule"

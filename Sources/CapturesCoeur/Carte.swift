@@ -23,11 +23,6 @@ public struct Carte: Equatable, Sendable {
         CGSize(width: Self.largeur, height: Self.bord + image.height + Self.ecart + Self.bouton + Self.bord)
     }
 
-    /// Plus grand côté de la vignette à décoder pour remplir l'image sur un écran Retina,
-    /// sans jamais dépasser la capture.
-    public func cote(pixels: CGSize) -> Int {
-        guard pixels.width > 0, pixels.height > 0 else { return 1 }
-        let echelle = 2 * max(image.width / pixels.width, image.height / pixels.height)
-        return Int((max(pixels.width, pixels.height) * min(1, echelle)).rounded(.up))
-    }
+    /// Plus grand côté de la vignette à décoder pour remplir l'image.
+    public func cote(pixels: CGSize) -> Int { Vignette.cote(pixels: pixels, remplir: image) }
 }

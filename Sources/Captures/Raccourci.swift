@@ -6,7 +6,7 @@ final class Raccourci {
     enum Touche: UInt32 {
         /// ⇧⌘2. Le choix du raccourci arrive avec CAP-17.
         case capture = 1
-        /// Échap, réservé le temps d'une carte : l'app n'a jamais le focus, donc pas le clavier.
+        /// Échap, réservé le temps d'une carte ou d'une sélection : l'app n'a jamais le focus, donc pas le clavier.
         case echap = 2
 
         var code: Int { self == .capture ? kVK_ANSI_2 : kVK_Escape }
@@ -32,9 +32,9 @@ final class Raccourci {
             )
             let numero = recu.id
             let raccourci = Unmanaged<Raccourci>.fromOpaque(donnees).takeUnretainedValue()
-            // Un autre raccourci de l'app : macOS passe à l'écoute suivante.
+            // Un autre raccourci de l'app, ou le même tenu par un autre élément : macOS passe à l'écoute suivante.
             let concerne = MainActor.assumeIsolated {
-                guard raccourci.choix.rawValue == numero else { return false }
+                guard raccourci.touche != nil, raccourci.choix.rawValue == numero else { return false }
                 raccourci.action()
                 return true
             }

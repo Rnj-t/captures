@@ -154,21 +154,3 @@ private struct PileVignettes: View {
         .frame(width: largeur, height: reduite ? 20 : 40)
     }
 }
-
-/// Emplacement du plateau. Son contenu arrive avec CAP-8.
-struct PlateauVue: View {
-    let modele: Modele
-
-    var body: some View {
-        VStack(spacing: 6) {
-            Text(modele.nombre == 1 ? "1 capture" : "\(modele.nombre) captures")
-                .font(.system(size: 17, weight: .semibold))
-            Text("Le plateau arrive dans une prochaine version.")
-                .font(.system(size: 13))
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .glassEffect(.regular, in: .rect(cornerRadius: 32))
-        .padding(Mesures.ombre)
-    }
-}

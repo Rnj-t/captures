@@ -1,0 +1,73 @@
+import Foundation
+
+/// Ce que le plateau sait d'une capture sans décoder l'image.
+public struct Fiche: Identifiable, Equatable, Sendable {
+    public let url: URL
+    public let date: Date
+    /// Taille en pixels, nulle si l'image est illisible.
+    public let pixels: CGSize
+    public var epinglee: Bool
+    public var id: URL { url }
+    public var nom: String { url.deletingPathExtension().lastPathComponent }
+
+    public init(url: URL, date: Date, pixels: CGSize, epinglee: Bool) {
+        self.url = url
+        self.date = date
+        self.pixels = pixels
+        self.epinglee = epinglee
+    }
+
+    /// Toutes les images du dossier, de la plus récente à la plus ancienne.
+    /// `connues` évite de rouvrir les images dont la taille a déjà été lue.
+    public static func lire(_ dossier: URL, connues: [URL: Fiche] = [:]) -> [Fiche] {
+        Inventaire.images(dossier).map { image in
+            let connue = connues[image.url].flatMap { $0.date == image.date && $0.pixels != .zero ? $0.pixels : nil }
+            return Fiche(
+                url: image.url, date: image.date,
+                pixels: connue ?? Vignette.pixels(image.url) ?? .zero,
+                epinglee: Epingle.lire(image.url)
+            )
+        }
+    }
+}
+
+/// Filtres du plateau.
+public enum Filtre: CaseIterable, Sendable {
+    case tout, aujourdhui, epinglees
+
+    public var nom: String {
+        switch self {
+        case .tout: "Tout"
+        case .aujourdhui: "Aujourd'hui"
+        case .epinglees: "Épinglées"
+        }
+    }
+
+    /// Texte affiché quand le filtre ne garde rien.
+    public var vide: String {
+        self == .epinglees ? "Épinglez une capture pour la garder ici." : "Vos prochaines captures arriveront ici."
+    }
+
+    public func garder(_ fiches: [Fiche], maintenant: Date = .now, calendrier: Calendar = .current) -> [Fiche] {
+        switch self {
+        case .tout: fiches
+        case .aujourdhui: fiches.filter { calendrier.isDate($0.date, inSameDayAs: maintenant) }
+        case .epinglees: fiches.filter(\.epinglee)
+        }
+    }
+}
+
+/// Nom du jour, comme « Hier » ou « Mardi 23 décembre ». L'année n'apparaît que si elle diffère.
+public func nomDuJour(_ date: Date, maintenant: Date = .now, calendrier: Calendar = .current) -> String {
+    if calendrier.isDate(date, inSameDayAs: maintenant) { return "Aujourd'hui" }
+    if let hier = calendrier.date(byAdding: .day, value: -1, to: maintenant),
+       calendrier.isDate(date, inSameDayAs: hier) { return "Hier" }
+    let format = DateFormatter()
+    format.locale = Locale(identifier: "fr_FR")
+    format.calendar = calendrier
+    format.timeZone = calendrier.timeZone
+    let memeAnnee = calendrier.isDate(date, equalTo: maintenant, toGranularity: .year)
+    format.dateFormat = memeAnnee ? "EEEE d MMMM" : "EEEE d MMMM yyyy"
+    let nom = format.string(from: date)
+    return nom.prefix(1).uppercased() + nom.dropFirst()
+}

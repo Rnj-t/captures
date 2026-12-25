@@ -181,9 +181,7 @@ final class ArriveeControleur {
         guard let url = ouverte?.arrivee.vignette.id else { return }
         Task {
             do {
-                let image = try await Self.donnees(url)
-                NSPasteboard.general.clearContents()
-                guard NSPasteboard.general.setData(image, forType: .png) else { throw CocoaError(.fileReadUnknown) }
+                try await PressePapiers.copier([url])
                 dire("Capture copiée", nil)
             } catch {
                 echouer("copie", "Impossible de copier la capture", error)
@@ -191,13 +189,8 @@ final class ArriveeControleur {
         }
     }
 
-    @concurrent
-    private nonisolated static func donnees(_ url: URL) async throws -> Data { try Data(contentsOf: url) }
-
-    /// Le journal ne reçoit que le code de l'erreur : son texte peut contenir le nom du fichier.
     private func echouer(_ action: String, _ texte: String, _ erreur: any Error) {
-        let detail = erreur as NSError
-        Journal.ecrire("\(action) : \(detail.domain) \(detail.code)")
+        journaliser(action, erreur)
         dire(texte, nil)
     }
 }
@@ -255,7 +248,10 @@ private struct ArriveeVue: View {
             .frame(width: arrivee.carte.image.width, height: arrivee.carte.image.height)
             .clipShape(.rect(cornerRadius: 20))
             .overlay {
-                PoigneeImage(vignette: arrivee.vignette, ouvrir: ouvrir, glisser: glisser)
+                PoigneeImage(
+                    url: arrivee.vignette.id, apercu: arrivee.vignette.image, nom: "Ouvrir la capture",
+                    ouvrir: ouvrir, glisser: glisser
+                )
                     .help("Ouvrir, ou glisser vers une autre app")
             }
             .overlay(alignment: .topLeading) {
@@ -280,70 +276,5 @@ private struct ArriveeVue: View {
             .buttonStyle(BoutonRond())
             .help(nom)
             .accessibilityLabel(nom)
-    }
-}
-
-/// Surface posée sur l'image : un clic l'ouvre, un glisser emporte le fichier.
-/// AppKit dit quand le glisser se termine, ce que SwiftUI ne fait pas.
-private struct PoigneeImage: NSViewRepresentable {
-    let vignette: Vignette
-    let ouvrir: () -> Void
-    let glisser: (Bool) -> Void
-
-    func makeNSView(context: Context) -> VuePoignee { VuePoignee(self) }
-    func updateNSView(_ vue: VuePoignee, context: Context) { vue.poignee = self }
-}
-
-private final class VuePoignee: NSView, NSDraggingSource {
-    var poignee: PoigneeImage
-    private var depart: NSPoint?
-
-    init(_ poignee: PoigneeImage) {
-        self.poignee = poignee
-        super.init(frame: .zero)
-        setAccessibilityElement(true)
-        setAccessibilityRole(.button)
-        setAccessibilityLabel("Ouvrir la capture")
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("Vue créée par le code seulement") }
-
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-    override func accessibilityPerformPress() -> Bool {
-        poignee.ouvrir()
-        return true
-    }
-
-    override func mouseDown(with event: NSEvent) { depart = event.locationInWindow }
-
-    override func mouseUp(with event: NSEvent) {
-        guard depart != nil else { return }
-        depart = nil
-        if bounds.contains(convert(event.locationInWindow, from: nil)) { poignee.ouvrir() }
-    }
-
-    override func mouseDragged(with event: NSEvent) {
-        guard let depart, hypot(event.locationInWindow.x - depart.x, event.locationInWindow.y - depart.y) > 4 else { return }
-        self.depart = nil
-        let objet = NSDraggingItem(pasteboardWriter: poignee.vignette.id as NSURL)
-        // Une petite image suit le pointeur, sans cacher l'endroit où la déposer.
-        let image = poignee.vignette.image
-        let echelle = 120 / CGFloat(max(image.width, image.height))
-        let taille = NSSize(width: CGFloat(image.width) * echelle, height: CGFloat(image.height) * echelle)
-        let souris = convert(event.locationInWindow, from: nil)
-        objet.setDraggingFrame(
-            NSRect(x: souris.x - taille.width / 2, y: souris.y - taille.height / 2, width: taille.width, height: taille.height),
-            contents: NSImage(cgImage: image, size: taille)
-        )
-        poignee.glisser(true)
-        beginDraggingSession(with: [objet], event: event, source: self)
-    }
-
-    /// Copie seulement : la capture reste dans son dossier.
-    func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor contexte: NSDraggingContext) -> NSDragOperation { .copy }
-
-    func draggingSession(_ session: NSDraggingSession, endedAt point: NSPoint, operation: NSDragOperation) {
-        poignee.glisser(false)
     }
 }

@@ -9,6 +9,8 @@ final class Modele {
     private(set) var nombre = 0
     private(set) var vignettes: [Vignette] = []
     var plateauOuvert = false
+    /// Augmente à chaque changement du dossier.
+    private(set) var revision = 0
     /// Vrai quand la capsule n'est plus qu'une pastille.
     var reduite = false
     var gabarit: Gabarit { Gabarit(nombre: nombre, reduite: reduite) }
@@ -54,6 +56,7 @@ final class Modele {
     }
 
     private func relire() {
+        revision += 1
         lecture?.cancel()
         lecture = Task { [dossier] in
             let (inventaire, vignettes) = await Self.charger(dossier)

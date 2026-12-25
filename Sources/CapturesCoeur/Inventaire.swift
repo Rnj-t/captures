@@ -14,21 +14,23 @@ public struct Inventaire: Equatable, Sendable {
 
     /// Lit le dossier. Un dossier absent ou illisible donne un inventaire vide.
     public static func lire(_ dossier: URL, recentes limite: Int = 3) -> Inventaire {
+        let images = images(dossier)
+        return Inventaire(nombre: images.count, recentes: images.prefix(limite).map(\.url))
+    }
+
+    /// Images du dossier, de la plus récente à la plus ancienne.
+    static func images(_ dossier: URL) -> [(url: URL, date: Date)] {
         let cles: Set<URLResourceKey> = [.creationDateKey, .isRegularFileKey, .contentTypeKey]
         let fichiers = (try? FileManager.default.contentsOfDirectory(
             at: dossier, includingPropertiesForKeys: Array(cles), options: .skipsHiddenFiles
         )) ?? []
-        let images = fichiers.compactMap { url -> (url: URL, date: Date)? in
+        return fichiers.compactMap { url -> (url: URL, date: Date)? in
             guard let infos = try? url.resourceValues(forKeys: cles),
                   infos.isRegularFile == true,
                   infos.contentType?.conforms(to: .image) == true
             else { return nil }
             return (url, infos.creationDate ?? .distantPast)
-        }
-        return Inventaire(
-            nombre: images.count,
-            recentes: images.sorted { $0.date > $1.date }.prefix(limite).map(\.url)
-        )
+        }.sorted { $0.date > $1.date }
     }
 }
 
@@ -63,6 +65,16 @@ public struct Vignette: Identifiable, @unchecked Sendable {
               let largeur = infos[kCGImagePropertyPixelWidth] as? Int,
               let hauteur = infos[kCGImagePropertyPixelHeight] as? Int
         else { return nil }
-        return CGSize(width: largeur, height: hauteur)
+        // Une photo peut être enregistrée couchée, avec l'ordre de la redresser.
+        let couchee = (infos[kCGImagePropertyOrientation] as? Int ?? 1) >= 5
+        return couchee ? CGSize(width: hauteur, height: largeur) : CGSize(width: largeur, height: hauteur)
+    }
+
+    /// Plus grand côté de la vignette à décoder pour remplir `cadre` sur un écran Retina,
+    /// sans jamais dépasser l'image.
+    public static func cote(pixels: CGSize, remplir cadre: CGSize) -> Int {
+        guard pixels.width > 0, pixels.height > 0 else { return 1 }
+        let echelle = 2 * max(cadre.width / pixels.width, cadre.height / pixels.height)
+        return Int((max(pixels.width, pixels.height) * min(1, echelle)).rounded(.up))
     }
 }

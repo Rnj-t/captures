@@ -13,7 +13,7 @@ Le choix de Swift natif est validé. Le reste de cette page est une proposition,
 | Texte dans les images | Vision |
 | Raccourci global | `RegisterEventHotKey` |
 | Ouverture à la connexion | `SMAppService` |
-| Échap pour fermer la carte | `RegisterEventHotKey`, seulement tant qu'elle est affichée |
+| Échap, pour fermer la carte ou annuler une sélection | `RegisterEventHotKey`, seulement pendant ce temps |
 | Suppression | `FileManager.trashItem` |
 
 Aucune dépendance externe n'est prévue.
@@ -22,6 +22,7 @@ Aucune dépendance externe n'est prévue.
 
 - Réagir aux événements, sans minuteur permanent.
 - Ne garder en mémoire que les vignettes ; lire l'original à l'ouverture.
+- Dans le plateau, ne créer que les vignettes proches de l'écran, et borner leur mémoire à 40 Mo. macOS relit l'image d'origine pour fabriquer chaque vignette, sans la garder.
 - Lire le texte d'une image une seule fois.
 - Réserver le verre à la capsule, au plateau et aux cartes, sans l'appliquer à chaque vignette.
 

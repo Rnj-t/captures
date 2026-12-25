@@ -9,10 +9,10 @@ final class CapsuleControleur {
     private let miseAJour: MiseAJour
     private var capsule: PanneauVerre!
     private var arrivee: ArriveeControleur!
+    private var plateau: PlateauControleur!
     private var message: MessageControleur!
     /// Faux tant qu'un redémarrage gênerait : plateau, carte ou message ouvert, ou capsule en déplacement.
-    var estAuRepos: Bool { plateau == nil && depart == nil && !arrivee.estOuverte && !message.estOuvert }
-    private var plateau: PanneauVerre?
+    var estAuRepos: Bool { !plateau.estOuvert && depart == nil && !arrivee.estOuverte && !message.estOuvert }
     private var depart: (souris: NSPoint, origine: NSPoint)?
     private let occupe: () -> Bool
     private var menuOuvert = false
@@ -49,6 +49,16 @@ final class CapsuleControleur {
             coin: { [modele] in modele.coin },
             cadres: { [weak self] taille in self?.cadresCarte(taille) ?? (.zero, .zero) },
             dire: { [weak self] texte, annuler in self?.dire(texte, annuler: annuler) },
+            termine: termine
+        )
+        plateau = PlateauControleur(
+            modele: modele,
+            cadres: { [weak self] in
+                guard let self else { return (.zero, .zero) }
+                return (cadrePlateau, cadrePlateau.union(cadreCapsule))
+            },
+            dire: { [weak self] texte, annuler in self?.dire(texte, annuler: annuler) },
+            reglages: reglages,
             termine: termine
         )
         ranger(anime: false)
@@ -160,7 +170,7 @@ final class CapsuleControleur {
 
     private func ranger(anime: Bool) {
         deplacer(capsule, vers: cadreCapsule, anime: anime)
-        if let plateau { deplacer(plateau, vers: cadrePlateau, anime: false) }
+        plateau.replacer()
         arrivee.replacer()
         message.replacer(anime: anime)
     }
@@ -207,7 +217,7 @@ final class CapsuleControleur {
 
     /// Montre la capture qui vient d'être enregistrée.
     func annoncer(_ url: URL) {
-        guard plateau == nil, depart == nil else { return }
+        guard !plateau.estOuvert, depart == nil else { return }
         arrivee.montrer(url) { [weak self] in
             self?.reveiller()
             // La carte sort de derrière la capsule, qui reste cliquable.
@@ -247,24 +257,13 @@ final class CapsuleControleur {
     }
 
     private func basculerPlateau() {
-        if plateau != nil {
-            fermerPlateau()
-            return miseAJour.installerSiPossible()
-        }
+        guard !plateau.estOuvert else { return plateau.fermer() }
         fermerCarte()
         reveiller()
-        let nouveau = PanneauVerre(contenu: PlateauVue(modele: modele))
-        plateau = nouveau
-        modele.plateauOuvert = true
-        deplacer(nouveau, vers: cadrePlateau, anime: false)
-        nouveau.orderFrontRegardless()
+        plateau.ouvrir()
+        // Le plateau sort de derrière la capsule, qui reste cliquable.
+        capsule.orderFrontRegardless()
     }
 
-    func fermerPlateau() {
-        guard plateau != nil else { return }
-        plateau?.close()
-        plateau = nil // Fermé, le plateau n'occupe plus de mémoire.
-        modele.plateauOuvert = false
-        attendre()
-    }
+    func fermerPlateau() { plateau.fermer() }
 }

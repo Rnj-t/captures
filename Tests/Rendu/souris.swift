@@ -1,6 +1,7 @@
 // Simule la souris et le clavier. Capsule rangée en bas à droite : « clic » ouvre le plateau, « glisser » la déplace
 // en haut à gauche, « bouton » lance la visée. « raccourci » et « echap » envoient des touches.
 // « zone » trace le cadre x, y, largeur, hauteur (depuis le haut à gauche) ; « ecran » clique au centre.
+// « plateau <numéro de l'app> <endroit> » vise le plateau ouvert.
 // « carte <numéro de l'app> <endroit> » vise la carte d'arrivée, « annuler <numéro de l'app> » le message à côté de la capsule.
 import AppKit
 
@@ -70,6 +71,29 @@ case "carte":
         tracer(de: milieu, a: fin)
         usleep(500_000)
         envoyer(.leftMouseUp, fin)
+    default: print("Endroit inconnu"); exit(1)
+    }
+    exit(0)
+case "plateau":
+    // Première vignette, au format 4:3 : 173 × 130, à 14 points du bord et 99 du haut.
+    guard let plateau = fenetres(options[2]).first(where: { $0.width == 384 }) else { print("Pas de plateau"); exit(1) }
+    let vignette = CGRect(x: plateau.minX + 14, y: plateau.minY + 99, width: 173, height: 130)
+    let barre = plateau.maxY - 42
+    func survoler() { envoyer(.mouseMoved, CGPoint(x: vignette.midX, y: vignette.midY)); usleep(400_000) }
+    switch options[3] {
+    case "survoler": survoler()
+    case "copier": survoler(); cliquer(CGPoint(x: vignette.maxX - 22, y: vignette.minY + 22))
+    case "cocher": survoler(); cliquer(CGPoint(x: vignette.minX + 22, y: vignette.maxY - 22))
+    case "voisine": // Pendant une sélection, un clic sur l'image la coche.
+        cliquer(CGPoint(x: vignette.maxX + 96, y: vignette.midY))
+    case "epingler": cliquer(CGPoint(x: plateau.maxX - 174, y: barre))
+    case "supprimer": cliquer(CGPoint(x: plateau.maxX - 128, y: barre))
+    case "defiler":
+        survoler()
+        for _ in 1...Int(options[4])! {
+            CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: -60, wheel2: 0, wheel3: 0)?.post(tap: .cghidEventTap)
+            usleep(16_000)
+        }
     default: print("Endroit inconnu"); exit(1)
     }
     exit(0)
