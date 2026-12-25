@@ -28,6 +28,7 @@ Aucune dépendance externe n'est prévue.
 
 - Utiliser le verre standard d'Apple, `.regular`, sans teinte ni opacité ajoutée. Il s'adapte au fond pour garder le texte lisible. Apple réserve `.clear` aux éléments posés sur des photos ou des vidéos ([recommandations](https://developer.apple.com/design/human-interface-guidelines/materials)).
 - Le panneau n'est jamais la fenêtre active : `PanneauVerre` répond « active » à la place d'AppKit, par une méthode privée. Sans cela, macOS remplace le verre par un flou.
+- L'icône `Ressources/Icone.icon` est en couches : macOS y ajoute le verre et choisit la version claire ou sombre.
 - Juger l'aspect sur un vrai Mac. Une machine virtuelle ne sert qu'à contrôler la compilation, les gestes, le focus et la mémoire.
 
 ## Données
