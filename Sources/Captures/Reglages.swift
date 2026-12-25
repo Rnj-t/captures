@@ -99,17 +99,15 @@ final class EcouteRaccourci {
 final class ReglagesControleur: NSObject, NSWindowDelegate {
     private let modele: Modele
     private let miseAJour: MiseAJour
-    private let dossierChange: () -> Void
     private let connexion = Connexion()
     private let ecoute: EcouteRaccourci
     private(set) var fenetre: NSWindow?
     /// Vrai quand un redémarrage ferait perdre un choix en cours.
     var estOccupe: Bool { ecoute.active || fenetre?.attachedSheet != nil }
 
-    init(modele: Modele, miseAJour: MiseAJour, raccourci: Raccourci, dossierChange: @escaping () -> Void) {
+    init(modele: Modele, miseAJour: MiseAJour, raccourci: Raccourci) {
         self.modele = modele
         self.miseAJour = miseAJour
-        self.dossierChange = dossierChange
         ecoute = EcouteRaccourci(raccourci: raccourci)
     }
 
@@ -149,21 +147,15 @@ final class ReglagesControleur: NSObject, NSWindowDelegate {
     private func changerDossier() {
         guard let fenetre, fenetre.attachedSheet == nil, !modele.enDeplacement else { return }
         Task {
-            let choix = NSOpenPanel()
-            choix.canChooseFiles = false
-            choix.canChooseDirectories = true
-            choix.canCreateDirectories = true
-            choix.directoryURL = modele.dossier.deletingLastPathComponent()
-            choix.prompt = "Choisir"
-            choix.message = "Les captures iront dans un dossier « Captures », à l'endroit choisi."
+            let choix = selecteurDossier(depuis: modele.choisi)
             guard await choix.beginSheetModal(for: fenetre) == .OK, let url = choix.url else { return }
             choix.orderOut(nil)
-            let ancien = modele.dossier
             let nouveau = Emplacement.dossier(choisi: url)
-            guard nouveau.standardizedFileURL.path != ancien.standardizedFileURL.path else { return }
+            guard nouveau.standardizedFileURL.path != modele.choisi.standardizedFileURL.path else { return }
 
             var deplacer = false
-            if modele.nombre > 0 {
+            // Celles qui attendent un disque suivent toujours.
+            if modele.nombre > 0, !modele.disqueAbsent {
                 let alerte = NSAlert()
                 alerte.messageText = modele.nombre > 1
                     ? "Déplacer aussi vos \(modele.nombre) captures ?" : "Déplacer aussi votre capture ?"
@@ -175,7 +167,6 @@ final class ReglagesControleur: NSObject, NSWindowDelegate {
                 guard reponse != .alertThirdButtonReturn else { return }
                 deplacer = reponse == .alertFirstButtonReturn
             }
-            dossierChange()
             do {
                 let restees = try await modele.changer(dossier: nouveau, deplacer: deplacer)
                 if restees > 0 {
@@ -218,9 +209,10 @@ private struct ReglagesVue: View {
     @Bindable var preferences = Preferences.partagees
 
     private var lieu: String {
+        if modele.disqueAbsent { return "Disque débranché : elles attendent dans Images." }
         let parent = modele.dossier.deletingLastPathComponent().path(percentEncoded: false)
         let nom = "\(modele.dossier.lastPathComponent), dans \(FileManager.default.displayName(atPath: parent))"
-        return FileManager.default.isUbiquitousItem(at: modele.dossier) ? "\(nom), synchronisé avec iCloud" : nom
+        return Emplacement.dansICloud(modele.dossier) ? "\(nom), synchronisé avec iCloud" : nom
     }
 
     var body: some View {

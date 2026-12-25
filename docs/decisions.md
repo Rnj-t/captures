@@ -14,7 +14,8 @@ Décisions prises le 25 décembre 2026.
 | Capture | L'app capture elle-même l'écran, en PNG, sans la capsule ni le pointeur | CAP-4 |
 | Raccourci | `⇧⌘2`, modifiable dans les réglages. Il faut ⌘ ou ⌃, mais pas ⌘ seul : `⌘C` cesserait de marcher dans les autres apps | CAP-4, CAP-17 |
 | Autorisation d'écran | Expliquée au premier lancement, puis au clic sur le bouton de capture | CAP-5 |
-| Dossier | Choisi au premier lancement | CAP-13 |
+| Dossier | Choisi au premier lancement. Une app déjà utilisée garde Images/Captures, sans question | CAP-13 |
+| Disque débranché | Les captures vont dans « Captures en attente », dans Images, et rejoignent le disque à son retour. L’app le dit au débranchement | CAP-13 |
 | Changer de dossier | L’app propose de déplacer les captures ou de les laisser en place. Aucun fichier n’est remplacé | CAP-17 |
 | Copie automatique | Réglable, désactivée au départ, jamais pour AirDrop | CAP-12 |
 | AirDrop | Les images reçues de l'iPhone rejoignent les captures | CAP-15, CAP-16 |

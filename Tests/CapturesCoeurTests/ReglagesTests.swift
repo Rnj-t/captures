@@ -36,6 +36,31 @@ struct ReglagesTests {
         #expect(Emplacement.dossier(choisi: URL(filePath: "/a/Captures")).path == "/a/Captures")
     }
 
+    @Test func reconnaitUnDisqueExterne() {
+        #expect(Emplacement.volume(de: URL(filePath: "/Volumes/Photos/Captures"))?.path == "/Volumes/Photos")
+        #expect(Emplacement.volume(de: URL(filePath: "/Users/a/Pictures/Captures")) == nil)
+        #expect(Emplacement.estBranche(URL(filePath: "/Users/a/Pictures/Captures")))
+        #expect(!Emplacement.estBranche(URL(filePath: "/Volumes/\(UUID().uuidString)/Captures")))
+    }
+
+    @Test func lesCapturesEnAttenteRejoignentLeurDossier() throws {
+        let fichiers = FileManager.default
+        let racine = fichiers.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? fichiers.removeItem(at: racine) }
+        let attente = Emplacement.attente(dans: racine), dossier = racine.appending(path: "disque/Captures")
+        try fichiers.createDirectory(at: attente, withIntermediateDirectories: true)
+        try Data("a".utf8).write(to: attente.appending(path: "1.png"))
+        #expect(Emplacement.rejoindre(dossier, depuis: attente) == 0)
+        #expect(fichiers.fileExists(atPath: dossier.appending(path: "1.png").path))
+        #expect(!fichiers.fileExists(atPath: attente.path))
+        // Un fichier étranger reste, avec son dossier.
+        try fichiers.createDirectory(at: attente, withIntermediateDirectories: true)
+        try Data("b".utf8).write(to: attente.appending(path: "2.png"))
+        try Data("texte".utf8).write(to: attente.appending(path: "notes.txt"))
+        #expect(Emplacement.rejoindre(dossier, depuis: attente) == 0)
+        #expect(try fichiers.contentsOfDirectory(atPath: attente.path) == ["notes.txt"])
+    }
+
     @Test func deplaceSansRienRemplacer() throws {
         let fichiers = FileManager.default
         let racine = fichiers.temporaryDirectory.appending(path: UUID().uuidString)

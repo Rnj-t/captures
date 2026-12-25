@@ -6,6 +6,9 @@ final class Delegue: NSObject, NSApplicationDelegate {
     private let miseAJour = MiseAJour()
     private let autorisation = Autorisation()
     private lazy var explication = AutorisationControleur(autorisation: autorisation)
+    private lazy var premierLancement = PremierLancementControleur(modele: modele) { [weak self] in
+        self?.explication.ouvrirAuPremierLancement()
+    }
     private lazy var capture: Capture = Capture(
         dossier: { [modele] in modele.dossier }, autorisation: autorisation, expliquer: { [weak self] in self?.explication.ouvrir() },
         enregistree: { @MainActor [weak self] url in
@@ -23,8 +26,7 @@ final class Delegue: NSObject, NSApplicationDelegate {
         }
     )
     private lazy var reglages = ReglagesControleur(
-        modele: modele, miseAJour: miseAJour, raccourci: raccourci,
-        dossierChange: { [weak self] in self?.capsule?.fermerPlateau() }
+        modele: modele, miseAJour: miseAJour, raccourci: raccourci
     )
     private lazy var raccourci: Raccourci = Raccourci(.capture, combinaison: Preferences.partagees.raccourci) { [weak self] in
         self?.capturer()
@@ -41,12 +43,19 @@ final class Delegue: NSObject, NSApplicationDelegate {
         )
         miseAJour.peutRedemarrer = { [weak self] in
             guard let self else { return false }
-            return capsule?.estAuRepos == true && !explication.estOuvert && capture.estAuRepos
+            return capsule?.estAuRepos == true && !explication.estOuvert && !premierLancement.estOuvert && capture.estAuRepos
                 && !modele.enDeplacement && !reglages.estOccupe
         }
         raccourci.activer()
-        modele.surveiller()
-        explication.ouvrirAuPremierLancement()
+        modele.avantChangement = { [weak self] in
+            self?.capsule?.fermerPlateau()
+            self?.capsule?.fermerCarte()
+        }
+        modele.disqueParti = { [weak self] in
+            self?.capsule?.dire("Disque débranché : captures en attente dans Images")
+        }
+        modele.actualiser()
+        premierLancement.ouvrir(dejaUtilisee: autorisation.dejaExpliquee)
         miseAJour.demarrer()
     }
 

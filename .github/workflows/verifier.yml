@@ -52,6 +52,8 @@ jobs:
         run: scripts/essayer-plateau.sh
       - name: Essayer les réglages
         run: scripts/essayer-reglages.sh
+      - name: Essayer le choix du dossier
+        run: scripts/essayer-dossier.sh
       - name: Essayer la mise à jour
         run: scripts/essayer-mise-a-jour.sh
       # En zip : sinon, les droits d'exécution se perdent.

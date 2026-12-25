@@ -45,7 +45,8 @@ Fichiers créés hors du dossier des captures, à supprimer à la désinstallati
 
 - `~/Library/Preferences/io.github.rnj-t.captures.plist` : les réglages ;
 - `~/Library/Application Support/Captures` : les mises à jour téléchargées ;
-- `~/Library/Logs/Captures.log` : le journal.
+- `~/Library/Logs/Captures.log` : le journal ;
+- `Captures en attente`, dans Images : des captures, seulement si un disque externe est débranché. À traiter comme les autres captures, selon le choix de les garder ou non.
 
 L'ouverture à la connexion est gardée par macOS, sans fichier de l'app : la désinstallation doit la retirer avec `SMAppService.mainApp.unregister()`.
 
