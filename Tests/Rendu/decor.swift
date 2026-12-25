@@ -1,8 +1,11 @@
-// Fenêtre active très contrastée, placée sous la capsule pour juger le verre.
+// Fenêtre placée sous la capsule pour juger le verre : rayures, ou image donnée en argument.
 import AppKit
 
 final class Rayures: NSView {
+    let image = CommandLine.arguments.dropFirst().first.flatMap(NSImage.init(contentsOfFile:))
+
     override func draw(_ zone: NSRect) {
+        if let image { return image.draw(in: bounds) }
         let couleurs: [NSColor] = [.systemRed, .white, .systemBlue, .systemYellow, .black, .systemGreen]
         for rang in 0...Int(bounds.width / 24) {
             couleurs[rang % couleurs.count].setFill()

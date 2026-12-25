@@ -1,28 +1,31 @@
 #!/bin/bash
-# Photographie la capsule au-dessus d'une autre app active, et relève le focus et la mémoire.
-# Usage : scripts/rendu.sh <nom> [coin]
+# Photographie la capsule au-dessus d'une autre app, et relève le focus et la mémoire.
+# Usage : scripts/rendu.sh <nom> [rayures|image] [rien|clic|glisser]
 set -euo pipefail
 cd "$(dirname "$0")/.."
-nom="$1"; coin="${2:-basDroite}"
+nom="$1"; fond="${2:-rayures}"; geste="${3:-rien}"
 sortie=build/rendu; mkdir -p "$sortie"
 
-if [ ! -d "$sortie/images" ]; then
-  mkdir -p "$sortie/images"
-  fonds=(/System/Library/CoreServices/DefaultDesktop.heic /System/Library/Desktop\ Pictures/*.heic)
+if [ ! -d build/images ]; then
+  mkdir -p build/images
   rang=0
-  for fond in "${fonds[@]}"; do
-    [ -f "$fond" ] || continue
-    rang=$((rang + 1)); sips -s format png -Z 800 "$fond" --out "$sortie/images/$rang.png" >/dev/null || true
+  for image in /System/Library/CoreServices/DefaultDesktop.heic /System/Library/Desktop\ Pictures/*.heic; do
+    [ -f "$image" ] || continue
+    rang=$((rang + 1)); sips -s format png -Z 1600 "$image" --out "build/images/$rang.png" >/dev/null || true
     [ "$rang" -lt 4 ] || break
   done
 fi
-[ -x build/decor ] || swiftc Tests/Rendu/decor.swift -o build/decor
+for outil in decor souris; do
+  [ -x "build/$outil" ] || swiftc "Tests/Rendu/$outil.swift" -o "build/$outil"
+done
 
-build/decor & decor=$!
-sleep 3
-build/Captures.app/Contents/MacOS/Captures -dossier "$PWD/$sortie/images" -coin "$coin" & app=$!
+decor_image=(); [ "$fond" = image ] && decor_image=("$PWD/build/images/1.png")
+build/decor ${decor_image[@]+"${decor_image[@]}"} & decor=$!
+sleep 2
+build/Captures.app/Contents/MacOS/Captures -dossier "$PWD/build/images" -coin basDroite & app=$!
 trap 'kill $app $decor 2>/dev/null || true' EXIT
-sleep 4
+sleep 3
+[ "$geste" = rien ] || { build/souris "$geste"; sleep 2; }
 screencapture -x "$sortie/$nom.png"
 {
   echo "== $nom"

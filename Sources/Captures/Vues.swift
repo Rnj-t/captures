@@ -15,6 +15,12 @@ enum Mesures {
     static let ombre: CGFloat = 24
 }
 
+#if VERRE_CLAIR
+let verre = Glass.clear
+#else
+let verre = Glass.regular
+#endif
+
 struct CapsuleVue: View {
     let modele: Modele
     let basculer: () -> Void
@@ -34,7 +40,7 @@ struct CapsuleVue: View {
                 .disabled(true)
                 .help("La capture arrive dans une prochaine version")
                 .accessibilityLabel("Nouvelle capture")
-                .glassEffect(.regular.interactive(), in: .circle)
+                .glassEffect(verre.interactive(), in: .circle)
 
                 Button(action: basculer) {
                     HStack(spacing: 8) {
@@ -52,7 +58,7 @@ struct CapsuleVue: View {
                 }
                 .accessibilityLabel(modele.plateauOuvert ? "Fermer le plateau" : "Ouvrir le plateau")
                 .accessibilityValue("\(modele.nombre) captures")
-                .glassEffect(.regular.interactive(), in: .capsule)
+                .glassEffect(verre.interactive(), in: .capsule)
             }
         }
         .buttonStyle(.plain)
@@ -108,7 +114,7 @@ struct PlateauVue: View {
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .glassEffect(.regular, in: .rect(cornerRadius: 32))
+        .glassEffect(verre, in: .rect(cornerRadius: 32))
         .padding(Mesures.ombre)
     }
 }

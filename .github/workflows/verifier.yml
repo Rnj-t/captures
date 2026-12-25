@@ -17,10 +17,18 @@ jobs:
       - run: swift --version && sw_vers
       - name: Tests
         run: swift test
-      - name: Rendu sans correctif, pour comparer
-        run: scripts/construire.sh -Xswiftc -DVERRE_SYSTEME && scripts/rendu.sh sans-correctif
+      - name: Rendu clair, pour comparer
+        run: |
+          scripts/construire.sh -Xswiftc -DVERRE_CLAIR
+          scripts/rendu.sh clair-rayures
+          scripts/rendu.sh clair-image image
+          scripts/rendu.sh clair-plateau image clic
       - name: Rendu de l'app
-        run: scripts/construire.sh && scripts/rendu.sh app && scripts/rendu.sh app-haut-gauche hautGauche
+        run: |
+          scripts/construire.sh
+          scripts/rendu.sh app-image image
+          scripts/rendu.sh app-plateau image clic
+          scripts/rendu.sh app-glisser image glisser
       - uses: actions/upload-artifact@v4
         if: always()
         with:
