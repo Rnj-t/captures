@@ -27,7 +27,6 @@ struct CapsuleVue: View {
     var body: some View {
         GlassEffectContainer {
             HStack(spacing: Mesures.ecart) {
-                // La capture arrive avec CAP-4.
                 Button(action: capturer) {
                     Image(systemName: "plus.viewfinder")
                         .font(.system(size: 20, weight: .medium))
@@ -37,15 +36,6 @@ struct CapsuleVue: View {
                 .help(autorisation.accordee ? "Nouvelle capture (⇧⌘2)" : "Autoriser la capture d'écran")
                 .accessibilityLabel(autorisation.accordee ? "Nouvelle capture" : "Nouvelle capture, à autoriser")
                 .glassEffect(.regular.interactive(), in: .circle)
-                .overlay(alignment: .topTrailing) {
-                    if !autorisation.accordee {
-                        Image(systemName: "exclamationmark.circle.fill")
-                            .font(.system(size: 18))
-                            .foregroundStyle(.white, .red)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                    }
-                }
 
                 Button(action: basculer) {
                     HStack(spacing: 8) {
@@ -64,6 +54,17 @@ struct CapsuleVue: View {
                 .accessibilityLabel(modele.plateauOuvert ? "Fermer le plateau" : "Ouvrir le plateau")
                 .accessibilityValue("\(modele.nombre) captures")
                 .glassEffect(.regular.interactive(), in: .capsule)
+            }
+        }
+        // Hors du conteneur : à l'intérieur, le verre passerait par-dessus le repère.
+        .overlay(alignment: .topLeading) {
+            if !autorisation.accordee {
+                Image(systemName: "exclamationmark.circle.fill")
+                    .font(.system(size: 18))
+                    .foregroundStyle(.white, .red)
+                    .frame(width: Mesures.hauteur, height: Mesures.hauteur, alignment: .topTrailing)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
         }
         .buttonStyle(.plain)
