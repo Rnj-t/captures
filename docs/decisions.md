@@ -29,8 +29,8 @@ Décisions prises le 25 décembre 2026.
 | Suppression | Vers la corbeille du Mac | CAP-8 |
 | Plateau | Un clic sur la capsule l’ouvre et le ferme. Deux colonnes par jour ; changer de filtre décoche ce qui n’est plus visible | CAP-8 |
 | Copier plusieurs captures | Comme fichiers ; une seule est copiée comme image | CAP-8, CAP-9 |
-| Réglages | Une fenêtre macOS à part, ouverte par un clic droit sur la capsule, et non dans le plateau. Le menu se limite à « Réglages » et « Quitter Captures » | CAP-17, CAP-24 |
-| Mise à jour | Dans les réglages. L’état, comme « à jour », ne se clique pas ; le bouton dit toujours ce qu’il fait | CAP-17, CAP-25 |
+| Réglages | Une fenêtre macOS à part, sans verre, ouverte par un clic droit sur la capsule, et non dans le plateau. Le menu se limite à « Réglages » et « Quitter Captures » | CAP-17, CAP-24 |
+| Mise à jour | Discrète, en bas de la fenêtre des réglages. L’état, comme « à jour », ne se clique pas ; le bouton dit toujours ce qu’il fait | CAP-17, CAP-25 |
 | Quitter | Clic droit sur la capsule, ou depuis les réglages | CAP-24 |
 | Désinstallation | Complète, vérifiée élément par élément | CAP-21, CAP-22 |
 | Signature | Locale, sans compte Apple Developer payant | CAP-20 |
