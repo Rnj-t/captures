@@ -6,7 +6,7 @@ import SwiftUI
 @MainActor
 @Observable
 final class Autorisation {
-    private(set) var accordee = CGPreflightScreenCaptureAccess()
+    private(set) var accordee = Autorisation.lire()
     /// Vrai une fois les réglages ouverts. macOS peut n'appliquer l'accord qu'à la réouverture de l'app :
     /// une réponse négative ne prouve alors plus rien, et on propose de rouvrir.
     private(set) var reglagesOuverts = false
@@ -18,7 +18,12 @@ final class Autorisation {
     }
 
     func verifier() {
-        accordee = CGPreflightScreenCaptureAccess()
+        accordee = Self.lire()
+    }
+
+    /// `-essaiSansAutorisation YES` montre l'explication sur un Mac déjà autorisé, pour les essais.
+    private static func lire() -> Bool {
+        !UserDefaults.standard.bool(forKey: "essaiSansAutorisation") && CGPreflightScreenCaptureAccess()
     }
 
     func demander() {

@@ -39,9 +39,13 @@ jobs:
         run: |
           scripts/rendu.sh plateau image clic
           scripts/rendu.sh glisser image glisser
+<<<<<<< HEAD
           scripts/rendu.sh autorisation image rien -autorisationExpliquee NO
       - name: Essayer la capture
         run: scripts/essayer-capture.sh
+=======
+          scripts/rendu.sh autorisation image rien -autorisationExpliquee NO -essaiSansAutorisation YES
+>>>>>>> claude/cap-5-autorisation-ecran
       - name: Essayer la mise à jour
         run: scripts/essayer-mise-a-jour.sh
       # En zip : sinon, les droits d'exécution se perdent.
