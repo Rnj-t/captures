@@ -27,6 +27,7 @@ Décisions prises le 25 décembre 2026.
 | Départ de la carte d’arrivée | Seule après 6 secondes ; retenue sous le pointeur, puis 3 secondes après son départ | CAP-7 |
 | Fermetures | Toujours animées, plus rapides que les ouvertures | CAP-19 |
 | Suppression | Vers la corbeille du Mac | CAP-8 |
+| Mise à jour dans le menu | L’état, comme « à jour », suit le numéro de version et ne se clique pas ; le bouton dit toujours ce qu’il fait | CAP-25 |
 | Quitter | Clic droit sur la capsule, ou depuis les réglages | CAP-24 |
 | Désinstallation | Complète, vérifiée élément par élément | CAP-21, CAP-22 |
 | Signature | Locale, sans compte Apple Developer payant | CAP-20 |

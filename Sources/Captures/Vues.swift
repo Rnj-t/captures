@@ -77,9 +77,10 @@ struct CapsuleVue: View {
                 .onEnded { _ in deposer() }
         )
         .contextMenu {
-            Text("Version \(MiseAJour.version) (\(MiseAJour.numero))")
+            Text(miseAJour.situation)
+            if let echec = miseAJour.echec { Text(echec) }
             if miseAJour.possible {
-                Button(miseAJour.libelle) { miseAJour.chercher() }
+                Button(miseAJour.commande) { miseAJour.chercher() }
                     .disabled(miseAJour.etat == .recherche)
             }
             Divider()

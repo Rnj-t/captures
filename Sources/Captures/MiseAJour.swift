@@ -30,13 +30,22 @@ final class MiseAJour {
     /// Une app construite à la main, sans le certificat des versions publiées, ne se met pas à jour.
     let possible = Signature.parCertificat
 
-    var libelle: String {
+    /// Texte du menu, jamais cliquable : la version en cours, et ce qu'on sait d'elle.
+    var situation: String {
+        let version = "Version \(Self.version) (\(Self.numero))"
+        return etat == .aJour ? "\(version), à jour" : version
+    }
+
+    var echec: String? {
+        if case .echec(let message) = etat { message } else { nil }
+    }
+
+    /// Bouton du menu : toujours ce qu'un clic va faire, pour ne pas confondre avec un état.
+    var commande: String {
         switch etat {
-        case .attente: "Rechercher une mise à jour"
+        case .attente, .aJour, .echec: "Rechercher une mise à jour"
         case .recherche: "Recherche en cours…"
-        case .aJour: "Captures est à jour"
         case .prete(let version): "Installer la version \(version)"
-        case .echec(let message): message
         }
     }
 
