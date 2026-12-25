@@ -14,12 +14,18 @@ Une petite app macOS pour prendre, ranger et retrouver ses captures d'écran, da
 
 Le texte des images est lu sur le Mac, sans envoi en ligne.
 
-## Prérequis
+## Installer
 
-- macOS 26 ou plus récent
-- Xcode 26 ou plus récent pour compiler
+Il faut macOS 26 ou plus récent. Xcode n'est pas nécessaire.
 
-## Essayer
+1. Téléchargez `Captures.zip` dans la [dernière version](https://github.com/Rnj-t/captures/releases/latest), ouvrez-le et placez l'app dans Applications.
+2. Au premier lancement, macOS bloque l'app, car elle n'est pas contrôlée par Apple. Pour l'ouvrir : Réglages Système > Confidentialité et sécurité > « Ouvrir quand même ».
+
+L'app se met ensuite à jour toute seule, quand elle ne sert pas. C'est sa seule connexion : elle interroge GitHub et n'envoie aucune de vos données.
+
+## Construire soi-même
+
+Avec Xcode 26 ou plus récent. Une app construite ainsi ne se met pas à jour toute seule.
 
 ```bash
 scripts/construire.sh && open build/Captures.app

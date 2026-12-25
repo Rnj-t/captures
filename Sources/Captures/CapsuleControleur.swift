@@ -6,18 +6,22 @@ import SwiftUI
 @MainActor
 final class CapsuleControleur {
     private let modele: Modele
+    private let miseAJour: MiseAJour
     private var capsule: PanneauVerre!
     private var plateau: PanneauVerre?
     private var depart: (souris: NSPoint, origine: NSPoint)?
 
-    init(modele: Modele) {
+    init(modele: Modele, miseAJour: MiseAJour) {
         self.modele = modele
+        self.miseAJour = miseAJour
         capsule = PanneauVerre(contenu: CapsuleVue(
             modele: modele,
+            miseAJour: miseAJour,
             basculer: { [weak self] in self?.basculerPlateau() },
             glisser: { [weak self] in self?.glisser() },
             deposer: { [weak self] in self?.deposer() }
         ))
+        miseAJour.peutRedemarrer = { [weak self] in self?.plateau == nil && self?.depart == nil }
         ranger(anime: false)
         capsule.orderFrontRegardless()
         NotificationCenter.default.addObserver(
@@ -74,6 +78,7 @@ final class CapsuleControleur {
         let centre = NSPoint(x: capsule.frame.midX, y: capsule.frame.midY)
         modele.coin = .plusProche(de: centre, dans: zone)
         ranger(anime: true)
+        miseAJour.installerSiPossible()
     }
 
     // MARK: Plateau
@@ -86,7 +91,10 @@ final class CapsuleControleur {
     }
 
     private func basculerPlateau() {
-        if plateau != nil { return fermerPlateau() }
+        if plateau != nil {
+            fermerPlateau()
+            return miseAJour.installerSiPossible()
+        }
         let nouveau = PanneauVerre(contenu: PlateauVue(modele: modele))
         plateau = nouveau
         modele.plateauOuvert = true
