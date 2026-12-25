@@ -15,21 +15,6 @@ enum Mesures {
     static let ombre: CGFloat = 24
 }
 
-/// Verre de l'app. Le choix définitif se fera sur un vrai Mac ; d'ici là, il se compare avec
-/// `open build/Captures.app --args -verre normal` (ou `clair`, ou `teinte`).
-@MainActor let verre: Glass = switch UserDefaults.standard.string(forKey: "verre") {
-case "normal": .regular
-case "clair": .clear
-default: .clear.tint(Color(nsColor: teinteVerre))
-}
-
-/// Voile qui garde le texte lisible : blanc en apparence claire, noir en apparence sombre.
-private let teinteVerre = NSColor(name: nil) { apparence in
-    apparence.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-        ? NSColor.black.withAlphaComponent(0.4)
-        : NSColor.white.withAlphaComponent(0.5)
-}
-
 struct CapsuleVue: View {
     let modele: Modele
     let basculer: () -> Void
@@ -49,7 +34,7 @@ struct CapsuleVue: View {
                 .disabled(true)
                 .help("La capture arrive dans une prochaine version")
                 .accessibilityLabel("Nouvelle capture")
-                .glassEffect(verre.interactive(), in: .circle)
+                .glassEffect(.regular.interactive(), in: .circle)
 
                 Button(action: basculer) {
                     HStack(spacing: 8) {
@@ -67,7 +52,7 @@ struct CapsuleVue: View {
                 }
                 .accessibilityLabel(modele.plateauOuvert ? "Fermer le plateau" : "Ouvrir le plateau")
                 .accessibilityValue("\(modele.nombre) captures")
-                .glassEffect(verre.interactive(), in: .capsule)
+                .glassEffect(.regular.interactive(), in: .capsule)
             }
         }
         .buttonStyle(.plain)
@@ -123,7 +108,7 @@ struct PlateauVue: View {
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .glassEffect(verre, in: .rect(cornerRadius: 32))
+        .glassEffect(.regular, in: .rect(cornerRadius: 32))
         .padding(Mesures.ombre)
     }
 }

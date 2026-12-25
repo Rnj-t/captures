@@ -18,13 +18,10 @@ jobs:
       - name: Tests
         run: swift test
       - run: scripts/construire.sh
-      - name: Rendu
+      # Contrôle les gestes, le focus et la mémoire. L'aspect du verre se juge sur un vrai Mac.
+      - name: Gestes
         run: |
-          for verre in normal clair teinte; do
-            scripts/rendu.sh "$verre-rayures" rayures rien -verre "$verre"
-            scripts/rendu.sh "$verre-plateau" image clic -verre "$verre"
-            scripts/rendu.sh "$verre-sombre" image clic -verre "$verre" -AppleInterfaceStyle Dark
-          done
+          scripts/rendu.sh plateau image clic
           scripts/rendu.sh glisser image glisser
       - uses: actions/upload-artifact@v4
         if: always()
