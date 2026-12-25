@@ -35,6 +35,9 @@ Décisions prises le 25 décembre 2026.
 | Mise à jour | Discrète, en bas de la fenêtre des réglages. L’état, comme « à jour », ne se clique pas ; le bouton dit toujours ce qu’il fait | CAP-17, CAP-25 |
 | Quitter | Clic droit sur la capsule, ou depuis les réglages | CAP-24 |
 | Désinstallation | Complète, vérifiée élément par élément | CAP-21, CAP-22 |
+| Désinstallation, disque débranché | L’app prévient que les captures du disque y resteront, et demande s’il faut garder ou supprimer celles qui attendent dans Images | CAP-21 |
+| Désinstalleur séparé | Fourni dans l’image disque. Il nettoie ce qui reste quand l’app a été jetée directement à la corbeille, sans rien installer | CAP-22 |
+| Repère rouge d’autorisation | Reste visible sur la capsule réduite, puis passe sur le bouton de capture au réveil | CAP-28 |
 | Signature | Locale, sans compte Apple Developer payant | CAP-20 |
 
 ## À vérifier sur un vrai Mac
