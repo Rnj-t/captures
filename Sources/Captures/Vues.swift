@@ -15,11 +15,20 @@ enum Mesures {
     static let ombre: CGFloat = 24
 }
 
-#if VERRE_CLAIR
-let verre = Glass.clear
-#else
-let verre = Glass.regular
-#endif
+/// Verre de l'app. Le choix définitif se fera sur un vrai Mac ; d'ici là, il se compare avec
+/// `open build/Captures.app --args -verre normal` (ou `clair`, ou `teinte`).
+@MainActor let verre: Glass = switch UserDefaults.standard.string(forKey: "verre") {
+case "normal": .regular
+case "clair": .clear
+default: .clear.tint(Color(nsColor: teinteVerre))
+}
+
+/// Voile qui garde le texte lisible : blanc en apparence claire, noir en apparence sombre.
+private let teinteVerre = NSColor(name: nil) { apparence in
+    apparence.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        ? NSColor.black.withAlphaComponent(0.4)
+        : NSColor.white.withAlphaComponent(0.5)
+}
 
 struct CapsuleVue: View {
     let modele: Modele

@@ -1,9 +1,9 @@
 #!/bin/bash
 # Photographie la capsule au-dessus d'une autre app, et relève le focus et la mémoire.
-# Usage : scripts/rendu.sh <nom> [rayures|image] [rien|clic|glisser]
+# Usage : scripts/rendu.sh <nom> [rayures|image] [rien|clic|glisser] [options de l'app…]
 set -euo pipefail
 cd "$(dirname "$0")/.."
-nom="$1"; fond="${2:-rayures}"; geste="${3:-rien}"
+nom="$1"; fond="${2:-rayures}"; geste="${3:-rien}"; shift $(($# < 3 ? $# : 3))
 sortie=build/rendu; mkdir -p "$sortie"
 
 if [ ! -d build/images ]; then
@@ -22,7 +22,7 @@ done
 decor_image=(); [ "$fond" = image ] && decor_image=("$PWD/build/images/1.png")
 build/decor ${decor_image[@]+"${decor_image[@]}"} & decor=$!
 sleep 2
-build/Captures.app/Contents/MacOS/Captures -dossier "$PWD/build/images" -coin basDroite & app=$!
+build/Captures.app/Contents/MacOS/Captures -dossier "$PWD/build/images" -coin basDroite "$@" & app=$!
 trap 'kill $app $decor 2>/dev/null || true' EXIT
 sleep 3
 [ "$geste" = rien ] || { build/souris "$geste"; sleep 2; }
