@@ -1,9 +1,13 @@
 import AppKit
 import SwiftUI
 
-/// Panneau transparent qui flotte au-dessus des fenêtres sans jamais prendre le focus.
+/// Panneau transparent qui flotte au-dessus des fenêtres sans jamais activer l'app.
+/// Il ne reçoit le clavier que si on le demande.
 final class PanneauVerre: NSPanel {
-    init(contenu: some View) {
+    private let clavier: Bool
+
+    init(contenu: some View, clavier: Bool = false) {
+        self.clavier = clavier
         super.init(
             contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered, defer: true
@@ -20,7 +24,7 @@ final class PanneauVerre: NSPanel {
         contentView = vue
     }
 
-    override var canBecomeKey: Bool { false }
+    override var canBecomeKey: Bool { clavier }
     override var canBecomeMain: Bool { false }
 
     /// macOS ne dessine le vrai Liquid Glass que dans une fenêtre d'apparence active ;

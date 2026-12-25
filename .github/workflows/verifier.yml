@@ -39,6 +39,7 @@ jobs:
         run: |
           scripts/rendu.sh plateau image clic
           scripts/rendu.sh glisser image glisser
+          scripts/rendu.sh autorisation image rien -autorisationExpliquee NO
       - name: Essayer la mise à jour
         run: scripts/essayer-mise-a-jour.sh
       # En zip : sinon, les droits d'exécution se perdent.

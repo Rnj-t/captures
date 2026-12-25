@@ -22,7 +22,7 @@ done
 decor_image=(); [ "$fond" = image ] && decor_image=("$PWD/build/images/1.png")
 build/decor ${decor_image[@]+"${decor_image[@]}"} & decor=$!
 sleep 2
-build/Captures.app/Contents/MacOS/Captures -dossier "$PWD/build/images" -coin basDroite "$@" & app=$!
+build/Captures.app/Contents/MacOS/Captures -dossier "$PWD/build/images" -coin basDroite -autorisationExpliquee YES "$@" & app=$!
 trap 'kill $app $decor 2>/dev/null || true' EXIT
 sleep 3
 [ "$geste" = rien ] || { build/souris "$geste"; sleep 2; }

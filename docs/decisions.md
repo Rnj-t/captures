@@ -13,6 +13,7 @@ Décisions prises le 25 décembre 2026.
 | Style | Propre à l'app, en Liquid Glass | CAP-1, CAP-19 |
 | Capture | L'app capture elle-même l'écran | CAP-4 |
 | Raccourci | `⇧⌘2`, modifiable dans les réglages | CAP-4, CAP-17 |
+| Autorisation d'écran | Expliquée au premier lancement, puis au clic sur le bouton de capture | CAP-5 |
 | Dossier | Choisi au premier lancement | CAP-13 |
 | Copie automatique | Réglable, désactivée au départ, jamais pour AirDrop | CAP-12 |
 | AirDrop | Les images reçues de l'iPhone rejoignent les captures | CAP-15, CAP-16 |

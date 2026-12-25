@@ -8,20 +8,23 @@ final class CapsuleControleur {
     private let modele: Modele
     private let miseAJour: MiseAJour
     private var capsule: PanneauVerre!
+    /// Faux tant qu'un redémarrage gênerait : plateau ouvert ou capsule en déplacement.
+    var estAuRepos: Bool { plateau == nil && depart == nil }
     private var plateau: PanneauVerre?
     private var depart: (souris: NSPoint, origine: NSPoint)?
 
-    init(modele: Modele, miseAJour: MiseAJour) {
+    init(modele: Modele, miseAJour: MiseAJour, autorisation: Autorisation, capturer: @escaping () -> Void) {
         self.modele = modele
         self.miseAJour = miseAJour
         capsule = PanneauVerre(contenu: CapsuleVue(
             modele: modele,
             miseAJour: miseAJour,
+            autorisation: autorisation,
+            capturer: capturer,
             basculer: { [weak self] in self?.basculerPlateau() },
             glisser: { [weak self] in self?.glisser() },
             deposer: { [weak self] in self?.deposer() }
         ))
-        miseAJour.peutRedemarrer = { [weak self] in self?.plateau == nil && self?.depart == nil }
         ranger(anime: false)
         capsule.orderFrontRegardless()
         NotificationCenter.default.addObserver(

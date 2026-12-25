@@ -18,6 +18,8 @@ enum Mesures {
 struct CapsuleVue: View {
     let modele: Modele
     let miseAJour: MiseAJour
+    let autorisation: Autorisation
+    let capturer: () -> Void
     let basculer: () -> Void
     let glisser: () -> Void
     let deposer: () -> Void
@@ -26,16 +28,25 @@ struct CapsuleVue: View {
         GlassEffectContainer {
             HStack(spacing: Mesures.ecart) {
                 // La capture arrive avec CAP-4.
-                Button {} label: {
+                Button(action: capturer) {
                     Image(systemName: "plus.viewfinder")
                         .font(.system(size: 20, weight: .medium))
                         .frame(width: Mesures.hauteur, height: Mesures.hauteur)
                         .contentShape(.circle)
                 }
-                .disabled(true)
-                .help("La capture arrive dans une prochaine version")
-                .accessibilityLabel("Nouvelle capture")
+                .disabled(autorisation.accordee)
+                .help(autorisation.accordee ? "La capture arrive dans une prochaine version" : "Autoriser la capture d'écran")
+                .accessibilityLabel(autorisation.accordee ? "Nouvelle capture" : "Nouvelle capture, à autoriser")
                 .glassEffect(.regular.interactive(), in: .circle)
+                .overlay(alignment: .topTrailing) {
+                    if !autorisation.accordee {
+                        Image(systemName: "exclamationmark.circle.fill")
+                            .font(.system(size: 18))
+                            .foregroundStyle(.white, .red)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
 
                 Button(action: basculer) {
                     HStack(spacing: 8) {
