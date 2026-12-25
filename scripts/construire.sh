@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 swift build -c release --product Captures "$@"
-binaire="$(swift build -c release --show-bin-path)/Captures"
+binaire="$(swift build -c release --show-bin-path "$@")/Captures"
 
 app=build/Captures.app
 rm -rf "$app"

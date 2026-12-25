@@ -17,7 +17,17 @@ jobs:
       - run: swift --version && sw_vers
       - name: Tests
         run: swift test
-      - run: scripts/construire.sh
+      - name: App pour Mac Apple silicon et Intel
+        run: |
+          scripts/construire.sh --arch arm64 --arch x86_64
+          lipo -archs build/Captures.app/Contents/MacOS/Captures
+          # ditto garde les droits d'exécution, que le dépôt de fichiers de GitHub efface.
+          mkdir -p build/livraison
+          ditto -c -k --keepParent build/Captures.app build/livraison/Captures.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Captures-app
+          path: build/livraison/Captures.zip
       # Contrôle les gestes, le focus et la mémoire. L'aspect du verre se juge sur un vrai Mac.
       - name: Gestes
         run: |
