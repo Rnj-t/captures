@@ -73,6 +73,23 @@ case "carte":
     default: print("Endroit inconnu"); exit(1)
     }
     exit(0)
+case "menu": // Clic droit sur la capsule, photo du menu, puis clic sur sa première ligne.
+    envoyer(.mouseMoved, pastille); usleep(900_000)
+    for type in [CGEventType.rightMouseDown, .rightMouseUp] {
+        CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: pastille, mouseButton: .right)?.post(tap: .cghidEventTap)
+        usleep(50_000)
+    }
+    usleep(900_000)
+    let toutes = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
+    guard let menu = toutes.first(where: {
+        $0[kCGWindowOwnerPID as String] as? Int == Int(options[2]) && $0[kCGWindowLayer as String] as? Int == 101
+    }), let c = menu[kCGWindowBounds as String] as? [String: Double] else { print("Pas de menu"); exit(1) }
+    let photo = Process()
+    photo.executableURL = URL(filePath: "/usr/sbin/screencapture")
+    photo.arguments = ["-x", options[3]]
+    try? photo.run(); photo.waitUntilExit()
+    cliquer(CGPoint(x: c["X"]! + 50, y: c["Y"]! + 18)); exit(0)
+case "fermer": taper(13, .maskCommand); exit(0)
 case "annuler":
     guard let message = fenetres(options[2]).first(where: { $0.height == 56 && $0.width != 208 && $0.width != 122 }) else {
         print("Pas de message"); exit(1)

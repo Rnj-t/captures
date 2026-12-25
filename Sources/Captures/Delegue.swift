@@ -14,6 +14,7 @@ final class Delegue: NSObject, NSApplicationDelegate {
             capsule?.annoncer(url)
         }
     )
+    private lazy var reglages = ReglagesControleur(miseAJour: miseAJour)
     private var raccourci: Raccourci?
     private var capsule: CapsuleControleur?
 
@@ -21,6 +22,7 @@ final class Delegue: NSObject, NSApplicationDelegate {
         capsule = CapsuleControleur(
             modele: modele, miseAJour: miseAJour, autorisation: autorisation,
             capturer: { [weak self] in self?.capturer() },
+            reglages: { [weak self] in self?.reglages.ouvrir() },
             occupe: { [weak self] in self?.capture.estAuRepos == false }
         )
         miseAJour.peutRedemarrer = { [weak self] in

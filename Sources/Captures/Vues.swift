@@ -15,9 +15,9 @@ enum Mesures {
 
 struct CapsuleVue: View {
     let modele: Modele
-    let miseAJour: MiseAJour
     let autorisation: Autorisation
     let capturer: () -> Void
+    let reglages: () -> Void
     let basculer: () -> Void
     let glisser: () -> Void
     let deposer: () -> Void
@@ -77,12 +77,7 @@ struct CapsuleVue: View {
                 .onEnded { _ in deposer() }
         )
         .contextMenu {
-            Text(miseAJour.situation)
-            if let echec = miseAJour.echec { Text(echec) }
-            if miseAJour.possible {
-                Button(miseAJour.commande) { miseAJour.chercher() }
-                    .disabled(miseAJour.etat == .recherche)
-            }
+            Button("Réglages", action: reglages)
             Divider()
             Button("Quitter Captures") { NSApplication.shared.terminate(nil) }
         }

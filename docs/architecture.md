@@ -46,6 +46,8 @@ Fichiers créés hors du dossier des captures, à supprimer à la désinstallati
 - `~/Library/Application Support/Captures` : les mises à jour téléchargées ;
 - `~/Library/Logs/Captures.log` : le journal.
 
+L'ouverture à la connexion est gardée par macOS, sans fichier de l'app : la désinstallation doit la retirer avec `SMAppService.mainApp.unregister()`.
+
 ## Livraison
 
 La méthode vient de [Presse-papiers](https://github.com/Rnj-t/presse-papiers-macos).

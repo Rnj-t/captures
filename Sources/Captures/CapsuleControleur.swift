@@ -22,15 +22,18 @@ final class CapsuleControleur {
     private var finition: Task<Void, Never>?
     private var approche: Task<Void, Never>?
 
-    init(modele: Modele, miseAJour: MiseAJour, autorisation: Autorisation, capturer: @escaping () -> Void, occupe: @escaping () -> Bool) {
+    init(
+        modele: Modele, miseAJour: MiseAJour, autorisation: Autorisation, capturer: @escaping () -> Void,
+        reglages: @escaping () -> Void, occupe: @escaping () -> Bool
+    ) {
         self.modele = modele
         self.occupe = occupe
         self.miseAJour = miseAJour
         capsule = PanneauVerre(contenu: CapsuleVue(
             modele: modele,
-            miseAJour: miseAJour,
             autorisation: autorisation,
             capturer: capturer,
+            reglages: reglages,
             basculer: { [weak self] in self?.basculerPlateau() },
             glisser: { [weak self] in self?.glisser() },
             deposer: { [weak self] in self?.deposer() }

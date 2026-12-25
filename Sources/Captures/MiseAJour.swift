@@ -30,9 +30,9 @@ final class MiseAJour {
     /// Une app construite à la main, sans le certificat des versions publiées, ne se met pas à jour.
     let possible = Signature.parCertificat
 
-    /// Texte du menu, jamais cliquable : la version en cours, et ce qu'on sait d'elle.
+    /// La version en cours, et ce qu'on sait d'elle.
     var situation: String {
-        let version = "Version \(Self.version) (\(Self.numero))"
+        let version = "\(Self.version) (\(Self.numero))"
         return etat == .aJour ? "\(version), à jour" : version
     }
 
@@ -40,7 +40,7 @@ final class MiseAJour {
         if case .echec(let message) = etat { message } else { nil }
     }
 
-    /// Bouton du menu : toujours ce qu'un clic va faire, pour ne pas confondre avec un état.
+    /// Bouton des réglages : toujours ce qu'un clic va faire, pour ne pas confondre avec un état.
     var commande: String {
         switch etat {
         case .attente, .aJour, .echec: "Rechercher une mise à jour"

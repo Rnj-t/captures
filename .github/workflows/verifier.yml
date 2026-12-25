@@ -48,6 +48,8 @@ jobs:
         run: scripts/essayer-capture.sh
       - name: Essayer la carte d'arrivée
         run: scripts/essayer-arrivee.sh
+      - name: Essayer les réglages
+        run: scripts/essayer-reglages.sh
       - name: Essayer la mise à jour
         run: scripts/essayer-mise-a-jour.sh
       # En zip : sinon, les droits d'exécution se perdent.
