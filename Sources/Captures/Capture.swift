@@ -10,7 +10,7 @@ final class Capture {
     private let dossier: () -> URL
     private let autorisation: Autorisation
     private let expliquer: () -> Void
-    private let enregistree: (URL) async -> Void
+    private let enregistree: @MainActor (URL) async -> Void
     private let visee = Visee()
     private var enregistrements = 0
     var enVisee: Bool { visee.estActive }
@@ -18,7 +18,7 @@ final class Capture {
 
     init(
         dossier: @escaping () -> URL, autorisation: Autorisation, expliquer: @escaping () -> Void,
-        enregistree: @escaping (URL) async -> Void
+        enregistree: @escaping @MainActor (URL) async -> Void
     ) {
         self.dossier = dossier
         self.autorisation = autorisation

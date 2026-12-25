@@ -8,7 +8,7 @@ final class Delegue: NSObject, NSApplicationDelegate {
     private lazy var explication = AutorisationControleur(autorisation: autorisation)
     private lazy var capture: Capture = Capture(
         dossier: { [modele] in modele.dossier }, autorisation: autorisation, expliquer: { [weak self] in self?.explication.ouvrir() },
-        enregistree: { [weak self] url in
+        enregistree: { @MainActor [weak self] url in
             guard let self else { return }
             var copiee = false
             if Preferences.partagees.copieAutomatique {
