@@ -241,6 +241,7 @@ private struct ReglagesVue: View {
                         Text(preferences.copieAutomatique
                             ? "Chaque capture remplace le presse-papiers." : "Le presse-papiers n'est pas touché.")
                     }
+                    .accessibilityLabel("Copier automatiquement")
                     LabeledContent {
                         Button("Modifier…", action: changerDossier)
                             .disabled(modele.enDeplacement)
@@ -254,6 +255,7 @@ private struct ReglagesVue: View {
                     Toggle("Ouvrir Captures à la connexion", isOn: Binding(
                         get: { connexion.active }, set: { connexion.changer($0) }
                     ))
+                    .accessibilityLabel("Ouvrir Captures à la connexion")
                     if connexion.aApprouver {
                         LabeledContent("macOS attend votre accord.") {
                             Button("Ouvrir Réglages Système") { SMAppService.openSystemSettingsLoginItems() }
