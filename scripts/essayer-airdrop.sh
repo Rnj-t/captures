@@ -75,10 +75,11 @@ build/souris eloigner; sleep 7; sans_carte "Après 6 s"
 
 # Une image qui arrive lentement, par morceaux.
 image "$temporaire" lente.png; taille=$(stat -f %z "$temporaire/lente.png"); part=$((taille / 8 + 1))
-head -c "$part" "$temporaire/lente.png" > "$arrivees/lente.png"; marquer "$arrivees/lente.png" "$(date +%s)"
-for rang in $(seq 2 8); do
+morceau() { dd if="$temporaire/lente.png" bs="$part" skip="$1" count=1 2>/dev/null; }
+morceau 0 > "$arrivees/lente.png"; marquer "$arrivees/lente.png" "$(date +%s)"
+for rang in $(seq 1 7); do
   sleep 0.6; [ -f "$arrivees/lente.png" ] || echouer "Image déplacée avant la fin de sa réception"
-  tail -c "+$(((rang - 1) * part + 1))" "$temporaire/lente.png" | head -c "$part" >> "$arrivees/lente.png"
+  morceau "$rang" >> "$arrivees/lente.png"
 done
 attendre_carte "Arrivée lente"; cmp "$temporaire/lente.png" "$captures/lente.png" || echouer "Image incomplète"
 build/souris echap; sans_carte "Échap"; [ -f "$captures/lente.png" ] || echouer "Échap a retiré l'image"
