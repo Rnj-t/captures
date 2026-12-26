@@ -15,7 +15,7 @@ final class Textes {
     @ObservationIgnored private var modifie = false
     /// Images impossibles à lire, à ne pas réessayer sans fin.
     @ObservationIgnored private var echecs: Set<URL> = []
-    @ObservationIgnored private let lecteur = LecteurTexte()
+    @ObservationIgnored private let lecteur = Lecteur(presse: false)
     @ObservationIgnored private var lecture: Task<Void, Never>?
     @ObservationIgnored private var ecriture: Task<Void, Never>?
     @ObservationIgnored private lazy var ouverture: Task<IndexTextes, Never> = Task { await Self.ouvrir(Self.fichier) }
@@ -39,7 +39,7 @@ final class Textes {
         if let connu = index.texte(fiche) { return connu }
         if Self.sansLecture { return "" }
         do {
-            let texte = try await lecteur.lire(fiche.url)
+            let texte = try await lecteur.texte(fiche.url)
             index.noter(texte, pour: fiche)
             modifie = true
             return texte

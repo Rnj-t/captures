@@ -27,16 +27,16 @@ mesurer() { # nom, options de l'app
   build/Captures.app/Contents/MacOS/Captures -dossier "$dossier" -coin basDroite -autorisationExpliquee YES "$@" & app=$!; sleep 4
   echo "== $nom"
   detail "Au repos"
-  build/souris clic; sleep 3; echo "  Lecteur de texte : $(footprint "$(pgrep -f "Captures --lire-texte" | head -1)" 2>/dev/null | sed -nE "s/.*[Ff]ootprint: ([0-9]+) MB.*/\1/p" | head -1) Mo"; sleep 9; detail "Plateau ouvert, images lues"
+  build/souris clic; sleep 3; echo "  Lecteur : $(footprint "$(pgrep -f "Captures --lecteur" | head -1)" 2>/dev/null | sed -nE "s/.*[Ff]ootprint: ([0-9]+) MB.*/\1/p" | head -1) Mo"; sleep 9; detail "Plateau ouvert, images lues"
   ouvrir; sleep 3; detail "Aperçu ouvert"
   fermer; sleep 5; detail "Aperçu fermé"
   local suite="" premiere; premiere=$(memoire)
   for tour in $(seq 10); do ouvrir; sleep 0.5; fermer; [ $((tour % 5)) -ne 0 ] || suite="$suite $(memoire)"; done
   echo "  Après 5 et 10 autres ouvertures :$suite Mo"
-  local reste; reste=$(memoire); sleep 3
+  local reste; reste=$(memoire); sleep 6
   echo "  Panneaux et images encore présents : $(heap "$app" 2>/dev/null | { grep -E 'CGImage |PanneauVerre|VueHote|Captures\.Apercu' || true; } | sed -n 1,8p | tr -s ' ' | tr '
 ' ';')"
-  if pgrep -f 'Captures --lire-texte' >/dev/null; then echouer "Le lecteur de texte tourne encore"; fi
+  if pgrep -f 'Captures --lecteur' >/dev/null; then echouer "Le lecteur tourne encore"; fi
   build/souris clic; sleep 3; detail "Plateau fermé"
   kill $app; wait $app 2>/dev/null || true; app=
   # Une capture montrée en grand occupe environ 5 Mo : au-delà, l'app en garde plusieurs.
