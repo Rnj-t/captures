@@ -64,7 +64,7 @@ trap 'screencapture -x "$sortie/maj-fin.png" || true; echo "Journal :"; tail -30
 # L'outil écrit « \' » pour une apostrophe.
 textes() { { build/souris etat "$(processus)" 2>/dev/null || true; } | sed "s/\\\\'/'/g"; }
 echouer() { echo "$1" >&2; textes >&2; exit 1; }
-lit() { textes | grep -qF "$1"; }
+lit() { [[ "$(textes)" == *"$1"* ]]; }
 attendre() { for _ in $(seq "${2:-20}"); do if lit "$1"; then return; fi; sleep 0.5; done; echouer "Texte attendu, absent : $1"; }
 nommer() { build/souris nommer "$(processus)" "$1" || echouer "Bouton absent : $1"; sleep 0.8; }
 bouton() { build/souris annuler "$(processus)" || echouer "Pas de message près de la capsule"; sleep 1.5; }
