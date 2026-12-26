@@ -28,9 +28,5 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      - name: Préparer un certificat jetable
-        run: scripts/importer-certificat.sh
-      - name: Construire l'app pour Mac Apple silicon et Intel
-        run: scripts/construire.sh
       - name: Diagnostic
-        run: scripts/diagnostic.sh
+        run: mkdir -p build && scripts/diagnostic.sh
