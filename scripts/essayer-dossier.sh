@@ -10,14 +10,15 @@ domaine=io.github.rnj-t.captures; volume=/Volumes/CapturesEssai
 images="$HOME/Pictures/Captures"; attente="$HOME/Pictures/Captures en attente"
 defaults delete $domaine dossier 2>/dev/null || true
 echouer() { echo "$1" >&2; exit 1; }
-compter() { find "$1" -name '*.png' 2>/dev/null | wc -l | tr -d ' '; }
+# Le dossier peut ne pas encore exister.
+compter() { { find "$1" -name '*.png' 2>/dev/null || true; } | wc -l | tr -d ' '; }
 contient() { for _ in $(seq 20); do [ "$(compter "$1")" = "$2" ] && return; sleep 0.5; done; echouer "$3 : attendu $2 image(s) dans $1, trouvé $(compter "$1")"; }
 question() { build/souris taille "$app" | grep -q '^420x'; }
 lancer() { build/Captures.app/Contents/MacOS/Captures -coin basDroite "$@" & app=$!; sleep 3; }
 quitter() { kill $app; wait $app 2>/dev/null || true; }
 capturer() { build/souris raccourci; sleep 0.8; build/souris zone 100 120 320 240; }
-app=0
-trap 'screencapture -x "$sortie/dossier-fin.png" || true; tail -5 "$HOME/Library/Logs/Captures.log" 2>/dev/null || true; kill $app 2>/dev/null || true; hdiutil detach -force "$volume" >/dev/null 2>&1 || true; defaults delete $domaine dossier 2>/dev/null || true' EXIT
+app=
+trap 'screencapture -x "$sortie/dossier-fin.png" || true; tail -5 "$HOME/Library/Logs/Captures.log" 2>/dev/null || true; [ -z "$app" ] || kill $app 2>/dev/null || true; hdiutil detach -force "$volume" >/dev/null 2>&1 || true; defaults delete $domaine dossier 2>/dev/null || true' EXIT
 avant=$(compter "$images")
 
 lancer -autorisationExpliquee NO
