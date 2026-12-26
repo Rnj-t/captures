@@ -48,9 +48,10 @@ build/souris fermer; sleep 0.5; kill $app; wait $app 2>/dev/null || true
 dossier="$(mktemp -d)/Captures"
 build/Captures.app/Contents/MacOS/Captures -dossier "$dossier" -coin basDroite -autorisationExpliquee YES & app=$!
 sleep 3; printf vide | pbcopy
-build/souris k; sleep 0.7; build/souris zone 100 120 320 240; sleep 2.5
+build/souris k; sleep 1; screencapture -x "$sortie/reglages-visee.png"; build/souris zone 100 120 320 240
+for _ in $(seq 20); do [ -d "$dossier" ] && break; sleep 0.5; done; sleep 1.5
 screencapture -x "$sortie/reglages-carte.png"
-[ "$(find "$dossier" -name '*.png' | wc -l | tr -d ' ')" = 1 ] || echouer "⌃⌥K n'a rien capturé après le redémarrage"
+[ "$(find "$dossier" -name '*.png' | wc -l | tr -d ' ')" = 1 ] || { build/souris etat "$app"; build/souris taille "$app"; tail -5 "$HOME/Library/Logs/Captures.log" || true; false; } || echouer "⌃⌥K n'a rien capturé après le redémarrage"
 osascript -e 'clipboard info' | grep -q PNGf || echouer "Copie automatique : presse-papiers sans image"
 build/souris raccourci; sleep 0.7; build/souris zone 100 120 320 240; sleep 2
 [ "$(find "$dossier" -name '*.png' | wc -l | tr -d ' ')" = 1 ] || echouer "L'ancien raccourci capture encore"
