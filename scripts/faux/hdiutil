@@ -1,0 +1,7 @@
+#!/bin/bash
+# Première éjection : le volume est démonté, mais le disque reste attaché, comme dans la panne relevée.
+if [ "$1" = detach ] && [ ! -e "$MARQUE" ]; then
+  touch "$MARQUE"; /usr/sbin/diskutil unmount "/Volumes/Installer Captures"
+  echo "faux hdiutil : Resource busy ($*)" >&2; exit 16
+fi
+exec /usr/bin/hdiutil "$@"

@@ -14,9 +14,12 @@ jobs:
       - run: |
           ditto -x -k build/a-signer.zip build
           for app in build/Captures.app "build/Désinstaller Captures.app"; do codesign --force --options runtime --sign - "$app"; done
-          echo "### nouveau, machine neuve"; scripts/image-disque.sh
-          echo "### ancien, disque occupé"; scripts/occuper.sh & if scripts/ancien.sh; then echo "ANCIEN : réussi"; else echo "ANCIEN : échoue"; fi; wait
-          for d in $(hdiutil info | awk '/^\/dev\/disk[0-9]+\t/ {print $1}'); do hdiutil detach -force "$d" || true; done
-          for n in 1 2; do echo "### nouveau, disque occupé $n"; rm -f build/Captures.dmg; scripts/occuper.sh & scripts/image-disque.sh; wait; done
-          hdiutil attach -readonly -nobrowse build/Captures.dmg >/dev/null; ls -A "/Volumes/Installer Captures"; codesign --verify --strict "/Volumes/Installer Captures/Captures.app"
+          export PATH="$PWD/scripts/faux:$PATH" MARQUE="$RUNNER_TEMP/marque"
+          for n in 1 2; do
+            echo "### nouveau, panne imitée $n"; rm -f "$MARQUE" build/Captures.dmg; scripts/image-disque.sh; [ -e "$MARQUE" ]
+          done
+          /usr/bin/hdiutil attach -readonly -nobrowse build/Captures.dmg >/dev/null; ls -A "/Volumes/Installer Captures"
+          codesign --verify --strict "/Volumes/Installer Captures/Captures.app"; /usr/bin/hdiutil detach "/Volumes/Installer Captures"
+          echo "### ancien, panne imitée"; rm -f "$MARQUE" build/Captures.dmg
+          if scripts/ancien.sh; then echo "ANCIEN : réussit, essai sans valeur"; exit 1; else echo "ANCIEN : échoue, comme prévu"; fi
           echo "### TOUT RÉUSSI"
