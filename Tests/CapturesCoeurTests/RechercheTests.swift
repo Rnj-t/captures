@@ -36,9 +36,11 @@ struct RechercheTests {
         #expect(index.texte(fiche("a")) == "un")
         #expect(index.texte(fiche("b")) == "") // Lue, mais sans texte : à ne pas relire.
         #expect(index.texte(fiche("a", .init(timeIntervalSince1970: 2_000))) == nil)
-        #expect(index.garder([fiche("b")]))
+        let oubli = index.garder([fiche("b")])
+        #expect(oubli)
         #expect(index.texte(fiche("a")) == nil)
-        #expect(!index.garder([fiche("b")]))
+        let second = index.garder([fiche("b")])
+        #expect(!second)
     }
 
     @Test func seRetrouveSurLeDisque() throws {
