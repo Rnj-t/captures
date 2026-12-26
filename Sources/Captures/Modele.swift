@@ -41,9 +41,10 @@ final class Modele {
         let reglages = UserDefaults.standard
         coin = reglages.string(forKey: "coin").flatMap(Coin.init) ?? .basDroite
         // Au départ : Images/Captures.
-        choisi = reglages.string(forKey: "dossier").map { URL(filePath: $0, directoryHint: .isDirectory) }
+        let voulu = reglages.string(forKey: "dossier").map { URL(filePath: $0, directoryHint: .isDirectory) }
             ?? .picturesDirectory.appending(path: "Captures", directoryHint: .isDirectory)
-        dossier = choisi
+        choisi = voulu
+        dossier = voulu
         for nom in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification] {
             NSWorkspace.shared.notificationCenter.addObserver(forName: nom, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.actualiser() }
