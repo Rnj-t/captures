@@ -54,7 +54,7 @@ Décisions prises le 25 décembre 2026.
 Ces points peuvent changer la conception. Ils passent en premier.
 
 1. **Le verre reste-t-il net quand l'app n'a pas le focus ?** Oui, validé sur un MacBook sous macOS 27.3 le 25 décembre 2026 (CAP-1).
-2. **Un envoi AirDrop de plusieurs images porte-t-il la marque sur chacune ?** Pour une image seule, oui : `com.apple.quarantine` cite `sharingd`. Vérifié sur un vrai Mac le 26 décembre 2026, en HEIC et en PNG (CAP-2).
+2. **Une image reçue par AirDrop est-elle reconnaissable ?** Oui, vérifié le 26 décembre 2026, en HEIC et en PNG : `com.apple.quarantine` cite `sharingd`. Quatre images envoyées ensemble portent la même heure, à la seconde près. L'expéditeur n'y figure pas (CAP-2).
 3. **Combien de mémoire l'app utilise-t-elle ?** Les seuils seront fixés à partir des mesures (CAP-23).
 4. **À quelle fréquence macOS redemande-t-il l'autorisation d'écran ?** Depuis macOS 15, ce peut être [chaque mois](https://tidbits.com/2024/08/19/apple-reduces-excessive-sequoia-permission-requests-shifts-to-monthly/) (CAP-5).
 
