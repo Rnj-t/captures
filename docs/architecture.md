@@ -49,7 +49,9 @@ Fichiers créés hors du dossier des captures, à supprimer à la désinstallati
 - `~/Library/Logs/Captures.log` : le journal ;
 - `Captures en attente`, dans Images : des captures, seulement si un disque externe est débranché. À traiter comme les autres captures, selon le choix de les garder ou non.
 
-L'ouverture à la connexion est gardée par macOS, sans fichier de l'app : la désinstallation doit la retirer avec `SMAppService.mainApp.unregister()`.
+La liste est tenue dans `Desinstallation.Traces`, avec les dossiers que macOS peut créer au nom de l'app (caches et état des fenêtres). `Captures-signature` n'y est pas.
+
+Ordre de la désinstallation : captures, ouverture à la connexion (`SMAppService.mainApp.unregister()`), autorisations (`tccutil reset All`), fichiers, puis l'app elle-même. Un court script attend la fermeture de l'app pour retirer ce que macOS aurait réécrit entre-temps.
 
 ## Livraison
 

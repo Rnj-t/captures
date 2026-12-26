@@ -25,9 +25,15 @@ final class Delegue: NSObject, NSApplicationDelegate {
             capsule?.annoncer(url, copiee: copiee)
         }
     )
-    private lazy var reglages = ReglagesControleur(
-        modele: modele, miseAJour: miseAJour, raccourci: raccourci
+    private lazy var reglages: ReglagesControleur = ReglagesControleur(
+        modele: modele, miseAJour: miseAJour, raccourci: raccourci,
+        desinstaller: { [weak self] in self?.desinstallation.ouvrir() }
     )
+    private lazy var desinstallation: DesinstallationControleur = DesinstallationControleur(modele: modele) { [weak self] in
+        self?.raccourci.desactiver()
+        self?.miseAJour.arreter()
+        self?.capsule?.retirer()
+    }
     private lazy var raccourci: Raccourci = Raccourci(.capture, combinaison: Preferences.partagees.raccourci) { [weak self] in
         self?.capturer()
     }
@@ -44,7 +50,7 @@ final class Delegue: NSObject, NSApplicationDelegate {
         miseAJour.peutRedemarrer = { [weak self] in
             guard let self else { return false }
             return capsule?.estAuRepos == true && !explication.estOuvert && !premierLancement.estOuvert && capture.estAuRepos
-                && !modele.enDeplacement && !reglages.estOccupe
+                && !modele.enDeplacement && !reglages.estOccupe && !desinstallation.estOuverte
         }
         raccourci.activer()
         modele.avantChangement = { [weak self] in
@@ -60,6 +66,7 @@ final class Delegue: NSObject, NSApplicationDelegate {
     }
 
     private func capturer() {
+        guard !desinstallation.estOuverte else { return }
         capsule?.fermerPlateau()
         capsule?.fermerCarte()
         capture.viser()

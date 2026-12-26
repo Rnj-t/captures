@@ -101,11 +101,13 @@ final class ReglagesControleur: NSObject, NSWindowDelegate {
     private let miseAJour: MiseAJour
     private let connexion = Connexion()
     private let ecoute: EcouteRaccourci
+    private let desinstaller: () -> Void
     private(set) var fenetre: NSWindow?
     /// Vrai quand un redémarrage ferait perdre un choix en cours.
     var estOccupe: Bool { ecoute.active || fenetre?.attachedSheet != nil }
 
-    init(modele: Modele, miseAJour: MiseAJour, raccourci: Raccourci) {
+    init(modele: Modele, miseAJour: MiseAJour, raccourci: Raccourci, desinstaller: @escaping () -> Void) {
+        self.desinstaller = desinstaller
         self.modele = modele
         self.miseAJour = miseAJour
         ecoute = EcouteRaccourci(raccourci: raccourci)
@@ -116,7 +118,12 @@ final class ReglagesControleur: NSObject, NSWindowDelegate {
         if fenetre == nil {
             let nouvelle = FenetreReglages(contentViewController: NSHostingController(rootView: ReglagesVue(
                 modele: modele, miseAJour: miseAJour, connexion: connexion, ecoute: ecoute,
-                changerDossier: { [weak self] in self?.changerDossier() }
+                changerDossier: { [weak self] in self?.changerDossier() },
+                desinstaller: { [weak self] in
+                    guard let self, !self.modele.enDeplacement else { return }
+                    fenetre?.close()
+                    self.desinstaller()
+                }
             )))
             nouvelle.title = "Réglages de Captures"
             nouvelle.styleMask = [.titled, .closable]
@@ -206,6 +213,7 @@ private struct ReglagesVue: View {
     let connexion: Connexion
     let ecoute: EcouteRaccourci
     let changerDossier: () -> Void
+    let desinstaller: () -> Void
     @Bindable var preferences = Preferences.partagees
 
     private var lieu: String {
@@ -281,6 +289,7 @@ private struct ReglagesVue: View {
 
             HStack {
                 Spacer()
+                Button("Désinstaller…", action: desinstaller).disabled(modele.enDeplacement)
                 Button("Quitter Captures") { NSApplication.shared.terminate(nil) }
             }
             .padding(.horizontal, 20)

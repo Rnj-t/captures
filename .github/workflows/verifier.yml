@@ -62,6 +62,9 @@ jobs:
         run: scripts/essayer-dossier.sh
       - name: Essayer la mise à jour
         run: scripts/essayer-mise-a-jour.sh
+      # En dernier : il efface tout ce que l'app a laissé.
+      - name: Essayer la désinstallation
+        run: scripts/essayer-desinstallation.sh
       # En zip : sinon, les droits d'exécution se perdent.
       - run: ditto -c -k --keepParent build/Captures.app build/a-signer.zip
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

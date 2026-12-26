@@ -23,6 +23,10 @@ Il faut macOS 26 ou plus récent. Xcode n'est pas nécessaire.
 
 L'app se met ensuite à jour toute seule, quand elle ne sert pas. C'est sa seule connexion : elle interroge GitHub et n'envoie aucune de vos données.
 
+## Désinstaller
+
+Clic droit sur la capsule, « Réglages », puis « Désinstaller… ». L'app retire ses fichiers, ses autorisations et elle-même, et vous laisse garder ou supprimer vos captures.
+
 ## Construire soi-même
 
 Avec Xcode 26 ou plus récent. Une app construite ainsi ne se met pas à jour toute seule.

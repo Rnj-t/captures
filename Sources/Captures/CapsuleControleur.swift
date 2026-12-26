@@ -230,6 +230,13 @@ final class CapsuleControleur {
         miseAJour.installerSiPossible()
     }
 
+    /// Fait disparaître toute l'interface, avant la désinstallation.
+    func retirer() {
+        fermerPlateau()
+        fermerCarte()
+        capsule.orderOut(nil)
+    }
+
     // MARK: Carte d'arrivée et messages
 
     /// Montre la capture qui vient d'être enregistrée.

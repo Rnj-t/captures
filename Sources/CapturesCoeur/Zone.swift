@@ -26,6 +26,14 @@ public enum Zone {
 
 /// Nom des fichiers enregistrés, comme « Capture 2026-12-25 à 20.15.03.png ».
 public enum NomCapture {
+    /// Vrai pour un nom donné par l'app, y compris avec le numéro ajouté quand le nom était déjà pris.
+    public static func reconnait(_ fichier: String) -> Bool {
+        // Certains disques décomposent le « à ».
+        fichier.precomposedStringWithCanonicalMapping.range(
+            of: #"^Capture \d{4}-\d{2}-\d{2} à \d{2}\.\d{2}\.\d{2}( \(\d+\))?( \d+)?\.png$"#, options: .regularExpression
+        ) != nil
+    }
+
     public static func libre(
         dans dossier: URL, date: Date = .now, fuseau: TimeZone = .current,
         existe: (URL) -> Bool = { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) }

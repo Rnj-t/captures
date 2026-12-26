@@ -18,6 +18,7 @@ final class MiseAJour {
     /// Faux tant qu'un redémarrage gênerait.
     @ObservationIgnored var peutRedemarrer: () -> Bool = { true }
 
+    @ObservationIgnored private var arretee = false
     @ObservationIgnored private var prete: (app: URL, numero: Int)?
     @ObservationIgnored private var planification: NSBackgroundActivityScheduler?
     @ObservationIgnored private let dossier = URL.applicationSupportDirectory
@@ -64,8 +65,16 @@ final class MiseAJour {
         chercher()
     }
 
+    /// Avant la désinstallation : plus aucune recherche ni installation.
+    func arreter() {
+        arretee = true
+        planification?.invalidate()
+        planification = nil
+        prete = nil
+    }
+
     func chercher() {
-        guard possible, etat != .recherche else { return }
+        guard possible, !arretee, etat != .recherche else { return }
         if prete != nil { return installerSiPossible() }
         etat = .recherche
         Task {
@@ -148,7 +157,7 @@ final class MiseAJour {
     /// Un script prend le relais : il attend la fermeture, remplace l'app, la relance,
     /// et remet l'ancienne si la nouvelle ne démarre pas.
     func installerSiPossible() {
-        guard let nouvelle = prete, peutRedemarrer() else { return }
+        guard !arretee, let nouvelle = prete, peutRedemarrer() else { return }
         prete = nil
         // Vérifiée de nouveau : le fichier a pu attendre longtemps sur le disque.
         guard Signature.accepte(nouvelle.app, numero: nouvelle.numero) else {
