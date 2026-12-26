@@ -143,12 +143,12 @@ struct MiseAJourVue: View {
     }
 
     private func bouton(_ nom: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Text(nom).frame(maxWidth: .infinity) }
+        Button(action: action) { Text(nom).fixedSize().padding(.horizontal, 10).frame(maxWidth: .infinity) }
             .keyboardShortcut(.cancelAction)
     }
 
     private func principal(_ nom: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Text(nom).frame(maxWidth: .infinity) }
+        Button(action: action) { Text(nom).fixedSize().padding(.horizontal, 10).frame(maxWidth: .infinity) }
             .buttonStyle(.borderedProminent)
             .keyboardShortcut(.defaultAction)
     }
