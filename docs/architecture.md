@@ -24,7 +24,7 @@ Aucune dépendance externe n'est prévue.
 - Ne garder en mémoire que les vignettes ; lire l'original à l'ouverture.
 - Dans le plateau, ne créer que les vignettes proches de l'écran, et borner leur mémoire à 40 Mo. macOS relit l'image d'origine pour fabriquer chaque vignette, sans la garder.
 - Dans l'aperçu, ne garder qu'une image à la fois, réduite à la taille de l'écran, et la libérer à la fermeture.
-- Lire le texte d'une image une seule fois : il est gardé en mémoire tant que l'app tourne.
+- Lire le texte d'une image une seule fois, et seulement quand le plateau ou l'aperçu est ouvert. Il est gardé dans un index, à relire seulement si l'image change.
 - Réserver le verre à la capsule, au plateau et aux cartes, sans l'appliquer à chaque vignette.
 
 ## Verre
@@ -45,7 +45,7 @@ Aucune dépendance externe n'est prévue.
 Fichiers créés hors du dossier des captures, à supprimer à la désinstallation :
 
 - `~/Library/Preferences/io.github.rnj-t.captures.plist` : les réglages ;
-- `~/Library/Application Support/Captures` : les mises à jour téléchargées ;
+- `~/Library/Application Support/Captures` : les mises à jour téléchargées et `textes.json`, le texte lu dans les images. Lui seul contient des données privées : il n'est lisible que par l'utilisateur, n'est pas sauvegardé et oublie les images supprimées à la prochaine ouverture du plateau ;
 - `~/Library/Logs/Captures.log` : le journal ;
 - `Captures en attente`, dans Images : des captures, seulement si un disque externe est débranché. À traiter comme les autres captures, selon le choix de les garder ou non.
 

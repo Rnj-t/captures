@@ -2,7 +2,7 @@
 
 Une petite app macOS pour prendre, ranger et retrouver ses captures d'écran, dans une interface flottante en Liquid Glass.
 
-> **État : début du développement.** La capture fonctionne, une carte confirme chaque image, et un plateau les range par jour et un aperçu les montre en grand. La recherche et AirDrop restent à venir.
+> **État : début du développement.** La capture fonctionne, une carte confirme chaque image, et un plateau les range par jour, une recherche les retrouve par leurs mots et un aperçu les montre en grand. AirDrop et la désinstallation restent à venir.
 
 ## Ce que l'app fera
 

@@ -76,13 +76,14 @@ case "carte":
     }
     exit(0)
 case "plateau":
-    // Première vignette, au format 4:3 : 173 × 130, à 14 points du bord et 99 du haut.
+    // Première vignette, au format 4:3 : 173 × 130, à 14 points du bord et 143 du haut.
     guard let plateau = fenetres(options[2]).first(where: { $0.width == 384 }) else { print("Pas de plateau"); exit(1) }
-    let vignette = CGRect(x: plateau.minX + 14, y: plateau.minY + 99, width: 173, height: 130)
+    let vignette = CGRect(x: plateau.minX + 14, y: plateau.minY + 143, width: 173, height: 130)
     let barre = plateau.maxY - 42
     func survoler() { envoyer(.mouseMoved, CGPoint(x: vignette.midX, y: vignette.midY)); usleep(400_000) }
     switch options[3] {
     case "survoler": survoler()
+    case "champ": cliquer(CGPoint(x: plateau.minX + 150, y: plateau.minY + 36))
     case "ouvrir": survoler(); cliquer(CGPoint(x: vignette.midX, y: vignette.midY))
     case "double":
         survoler()
@@ -169,6 +170,17 @@ case "annuler":
     cliquer(CGPoint(x: message.maxX - 45, y: message.midY)); exit(0)
 case "raccourci": taper(19, [.maskCommand, .maskShift]); exit(0)
 case "echap": taper(53); exit(0)
+case "ecrire":
+    for lettre in options[2] {
+        for appui in [true, false] {
+            let evenement = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: appui)
+            let unites = Array(String(lettre).utf16)
+            evenement?.keyboardSetUnicodeString(stringLength: unites.count, unicodeString: unites)
+            evenement?.post(tap: .cghidEventTap)
+            usleep(20_000)
+        }
+    }
+    exit(0)
 case "gauche": taper(123); exit(0)
 case "droite": taper(124); exit(0)
 case "apercu": // Réussit si l'aperçu, qui couvre l'écran, est ouvert.

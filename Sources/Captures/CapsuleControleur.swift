@@ -12,6 +12,7 @@ final class CapsuleControleur {
     private var plateau: PlateauControleur!
     private var message: MessageControleur!
     private var apercu: ApercuControleur!
+    private let textes = Textes()
     /// Faux tant qu'un redémarrage gênerait : plateau, aperçu, carte ou message ouvert, ou capsule en déplacement.
     var estAuRepos: Bool {
         !plateau.estOuvert && !apercu.estOuvert && depart == nil && !arrivee.estOuverte && !message.estOuvert
@@ -49,6 +50,7 @@ final class CapsuleControleur {
             cadre: { [weak self] taille in self?.cadreMessage(taille) ?? .zero }, termine: termine
         )
         apercu = ApercuControleur(
+            textes: textes,
             ecran: { [weak self] in self?.ecran },
             dire: { [weak self] texte in self?.dire(texte) },
             epinglee: { [weak self] url, oui in self?.plateau.epinglee(url, oui) },
@@ -63,6 +65,7 @@ final class CapsuleControleur {
         )
         plateau = PlateauControleur(
             modele: modele,
+            textes: textes,
             cadres: { [weak self] in
                 guard let self else { return (.zero, .zero) }
                 return (cadrePlateau, cadrePlateau.union(cadreCapsule))

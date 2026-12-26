@@ -33,7 +33,7 @@ final class ApercuControleur {
     private let dire: (String) -> Void
     private let epinglee: (URL, Bool) -> Void
     private let termine: () -> Void
-    private let lecteur = LecteurTexte()
+    private let textes: Textes
     private var ouvert: (apercu: Apercu, panneau: PanneauVerre)?
     private var fiches: [Fiche] = []
     private var rang = 0
@@ -41,9 +41,10 @@ final class ApercuControleur {
     var estOuvert: Bool { ouvert != nil }
 
     init(
-        ecran: @escaping () -> NSScreen?, dire: @escaping (String) -> Void,
+        textes: Textes, ecran: @escaping () -> NSScreen?, dire: @escaping (String) -> Void,
         epinglee: @escaping (URL, Bool) -> Void, termine: @escaping () -> Void
     ) {
+        self.textes = textes
         self.ecran = ecran
         self.dire = dire
         self.epinglee = epinglee
@@ -113,7 +114,8 @@ final class ApercuControleur {
             guard !Task.isCancelled, let self else { return }
             montrer(Apercu.Vue(fiche: fiche, image: vignette?.image, cadrage: cadrage), sur: ecran)
             guard vignette != nil else { return }
-            let texte = await lecteur.texte(fiche)
+            let texte = await textes.texte(fiche)
+            textes.enregistrer()
             guard !Task.isCancelled else { return }
             ouvert?.apercu.texte = texte
         }

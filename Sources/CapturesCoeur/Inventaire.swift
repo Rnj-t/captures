@@ -19,17 +19,18 @@ public struct Inventaire: Equatable, Sendable {
     }
 
     /// Images du dossier, de la plus récente à la plus ancienne.
-    static func images(_ dossier: URL) -> [(url: URL, date: Date)] {
-        let cles: Set<URLResourceKey> = [.creationDateKey, .isRegularFileKey, .contentTypeKey]
+    static func images(_ dossier: URL) -> [(url: URL, date: Date, modifiee: Date)] {
+        let cles: Set<URLResourceKey> = [.creationDateKey, .contentModificationDateKey, .isRegularFileKey, .contentTypeKey]
         let fichiers = (try? FileManager.default.contentsOfDirectory(
             at: dossier, includingPropertiesForKeys: Array(cles), options: .skipsHiddenFiles
         )) ?? []
-        return fichiers.compactMap { url -> (url: URL, date: Date)? in
+        return fichiers.compactMap { url -> (url: URL, date: Date, modifiee: Date)? in
             guard let infos = try? url.resourceValues(forKeys: cles),
                   infos.isRegularFile == true,
                   infos.contentType?.conforms(to: .image) == true
             else { return nil }
-            return (url, infos.creationDate ?? .distantPast)
+            let date = infos.creationDate ?? .distantPast
+            return (url, date, infos.contentModificationDate ?? date)
         }.sorted { $0.date > $1.date }
     }
 }

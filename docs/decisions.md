@@ -31,6 +31,9 @@ Décisions prises le 25 décembre 2026.
 | Suppression | Vers la corbeille du Mac | CAP-8 |
 | Plateau | Un clic sur la capsule l’ouvre et le ferme. Deux colonnes par jour ; changer de filtre décoche ce qui n’est plus visible | CAP-8 |
 | Aperçu | Un clic sur une vignette, ou sur la carte d’arrivée, ouvre la capture en grand, jamais au-delà de sa taille réelle. Les flèches suivent l’ordre du plateau et reviennent au début ; Échap ou un clic à côté ferme. « Copier le texte » n’apparaît que si l’image en contient | CAP-10 |
+| Recherche | Dans le nom et le texte des captures, sans accents ni majuscules. Une capture convient si elle contient tous les mots, dans n’importe quel ordre | CAP-11 |
+| Lecture du texte | Sur le Mac, une fois par image, seulement quand le plateau ou l’aperçu est ouvert. Le plateau indique combien d’images restent à lire | CAP-11 |
+| Clavier et plateau | Le plateau ne prend le clavier qu’au clic dans le champ de recherche. Échap efface la recherche, puis ferme le plateau | CAP-11 |
 | Copier plusieurs captures | Comme fichiers ; une seule est copiée comme image | CAP-8, CAP-9 |
 | Réglages | Une fenêtre macOS à part, sans verre, ouverte par un clic droit sur la capsule, et non dans le plateau. Le menu se limite à « Réglages » et « Quitter Captures » | CAP-17, CAP-24 |
 | Mise à jour | Discrète, en bas de la fenêtre des réglages. L’état, comme « à jour », ne se clique pas ; le bouton dit toujours ce qu’il fait | CAP-17, CAP-25 |

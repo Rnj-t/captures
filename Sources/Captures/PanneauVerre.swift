@@ -4,7 +4,7 @@ import SwiftUI
 /// Panneau transparent qui flotte au-dessus des fenêtres sans jamais activer l'app.
 /// Il ne reçoit le clavier que si on le demande.
 final class PanneauVerre: NSPanel {
-    private let clavier: Bool
+    private var clavier: Bool
     /// Reçoit le code de chaque touche ; renvoie vrai si elle est traitée.
     var touche: (UInt16) -> Bool = { _ in false }
 
@@ -25,6 +25,13 @@ final class PanneauVerre: NSPanel {
         vue.sizingOptions = []
         vue.survol = survol
         contentView = vue
+    }
+
+    /// Prend le clavier à la demande, pour une saisie. Un clic ailleurs dans le panneau ne le reprend pas.
+    func prendreClavier() {
+        clavier = true
+        becomesKeyOnlyIfNeeded = true
+        makeKey()
     }
 
     /// `cadre` : celui du verre, sans le bord réservé à l'ombre.

@@ -4,15 +4,18 @@ import Foundation
 public struct Fiche: Identifiable, Equatable, Sendable {
     public let url: URL
     public let date: Date
+    /// Dernier changement du contenu. L'épingle ne la modifie pas.
+    public let modifiee: Date
     /// Taille en pixels, nulle si l'image est illisible.
     public let pixels: CGSize
     public var epinglee: Bool
     public var id: URL { url }
     public var nom: String { url.deletingPathExtension().lastPathComponent }
 
-    public init(url: URL, date: Date, pixels: CGSize, epinglee: Bool) {
+    public init(url: URL, date: Date, modifiee: Date? = nil, pixels: CGSize, epinglee: Bool) {
         self.url = url
         self.date = date
+        self.modifiee = modifiee ?? date
         self.pixels = pixels
         self.epinglee = epinglee
     }
@@ -21,9 +24,9 @@ public struct Fiche: Identifiable, Equatable, Sendable {
     /// `connues` évite de rouvrir les images dont la taille a déjà été lue.
     public static func lire(_ dossier: URL, connues: [URL: Fiche] = [:]) -> [Fiche] {
         Inventaire.images(dossier).map { image in
-            let connue = connues[image.url].flatMap { $0.date == image.date && $0.pixels != .zero ? $0.pixels : nil }
+            let connue = connues[image.url].flatMap { $0.modifiee == image.modifiee && $0.pixels != .zero ? $0.pixels : nil }
             return Fiche(
-                url: image.url, date: image.date,
+                url: image.url, date: image.date, modifiee: image.modifiee,
                 pixels: connue ?? Vignette.pixels(image.url) ?? .zero,
                 epinglee: Epingle.lire(image.url)
             )

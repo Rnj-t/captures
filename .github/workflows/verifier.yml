@@ -52,6 +52,8 @@ jobs:
         run: scripts/essayer-plateau.sh
       - name: Essayer l'aperçu
         run: scripts/essayer-apercu.sh
+      - name: Essayer la recherche
+        run: scripts/essayer-recherche.sh
       - name: Essayer les réglages
         run: scripts/essayer-reglages.sh
       - name: Essayer le choix du dossier

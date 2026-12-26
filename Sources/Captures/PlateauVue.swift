@@ -7,6 +7,7 @@ struct PlateauVue: View {
     let controleur: PlateauControleur
 
     @Environment(\.colorScheme) private var apparence
+    @State private var demande = 0
 
     private var enHaut: Bool { modele.coin.estEnHaut }
     private var aGauche: Bool { modele.coin.estAGauche }
@@ -34,10 +35,60 @@ struct PlateauVue: View {
             horizontal: aGauche ? .leading : .trailing, vertical: enHaut ? .bottom : .top
         ))
         // À l'ouverture, puis à chaque changement du dossier.
-        .task(id: modele.revision) { await plateau.relire() }
+        .task(id: modele.revision) { await plateau.relire(oublier: !modele.disqueAbsent) }
     }
 
     private var entete: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 8) {
+                champ
+                Button(action: controleur.ouvrirReglages) {
+                    Image(systemName: "slider.horizontal.3").font(.system(size: 16, weight: .medium))
+                }
+                .buttonStyle(BoutonRond())
+                .background(.primary.opacity(0.08), in: .circle)
+                .help("Réglages")
+                .accessibilityLabel("Réglages")
+            }
+            .frame(height: 44)
+            filtres
+        }
+        .padding(EdgeInsets(top: 14, leading: 14, bottom: 8, trailing: 14))
+    }
+
+    private var champ: some View {
+        @Bindable var plateau = plateau
+        return HStack(spacing: 9) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            ChampRecherche(
+                texte: $plateau.saisie, invite: "Rechercher un mot dans l'image", nom: "Rechercher dans les captures",
+                demande: demande
+            )
+            if !plateau.saisie.isEmpty {
+                Button { plateau.saisie = "" } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 14))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 28, height: 44)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .help("Effacer (Échap)")
+                .accessibilityLabel("Effacer la recherche")
+            }
+        }
+        .padding(.leading, 15)
+        .padding(.trailing, plateau.saisie.isEmpty ? 15 : 8)
+        .frame(height: 44)
+        .background(.primary.opacity(0.08), in: .capsule)
+        .contentShape(.capsule)
+        .onTapGesture { demande += 1 }
+    }
+
+    private var filtres: some View {
         HStack(spacing: 4) {
             ForEach(Filtre.allCases, id: \.self) { filtre in
                 let actif = plateau.filtre == filtre
@@ -54,15 +105,17 @@ struct PlateauVue: View {
                 .accessibilityAddTraits(actif ? .isSelected : [])
             }
             Spacer(minLength: 0)
-            Button(action: controleur.ouvrirReglages) {
-                Image(systemName: "slider.horizontal.3").font(.system(size: 16, weight: .medium))
+            // La recherche n'est pas complète tant que des images restent à lire.
+            if !plateau.recherche.estVide, plateau.textes.restantes > 0 {
+                Text("\(plateau.textes.restantes) à lire")
+                    .font(.system(size: 12))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .help("Images dont le texte n'a pas encore été lu")
             }
-            .buttonStyle(BoutonRond())
-            .help("Réglages")
-            .accessibilityLabel("Réglages")
         }
-        .frame(height: 44)
-        .padding(EdgeInsets(top: 14, leading: 14, bottom: 6, trailing: 14))
+        .frame(height: 32)
     }
 
     // MARK: Sélection
@@ -123,6 +176,13 @@ private struct ListeVue: View {
     private static let palier: CGFloat = 200
     private static let avance: CGFloat = 300
     @State private var rang = 0
+    @State private var position = ScrollPosition(edge: .top)
+
+    private var vide: String {
+        guard !plateau.recherche.estVide else { return plateau.filtre.vide }
+        if plateau.textes.restantes > 0 { return "Lecture du texte des images en cours…" }
+        return "Aucune capture ne contient « \(plateau.saisie.trimmingCharacters(in: .whitespaces)) »."
+    }
 
     var body: some View {
         let disposition = plateau.disposition
@@ -150,6 +210,7 @@ private struct ListeVue: View {
             .padding(.bottom, 88) // La barre de sélection ne cache pas les dernières vignettes.
         }
         .scrollIndicators(.never)
+        .scrollPosition($position)
         .onScrollGeometryChange(for: Int.self) { geometrie in
             max(0, Int(geometrie.contentOffset.y / Self.palier))
         } action: { _, nouveau in
@@ -157,10 +218,11 @@ private struct ListeVue: View {
         }
         .id(plateau.filtre) // Un autre filtre repart du haut.
         .onChange(of: plateau.filtre) { rang = 0 }
+        .onChange(of: plateau.saisie) { position.scrollTo(edge: .top) }
         .frame(maxHeight: .infinity)
         .overlay(alignment: .top) {
             if plateau.lu, disposition.tuiles.isEmpty {
-                Text(plateau.filtre.vide)
+                Text(vide)
                     .font(.system(size: 14))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

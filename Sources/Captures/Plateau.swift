@@ -13,6 +13,15 @@ final class Plateau {
     /// Faux tant que le dossier n'a pas été lu.
     private(set) var lu = false
     var filtre = Filtre.tout { didSet { disposer() } }
+    /// Texte tapé dans le champ de recherche.
+    var saisie = "" {
+        didSet {
+            recherche = Recherche(saisie)
+            disposer()
+        }
+    }
+    private(set) var recherche = Recherche("")
+    let textes: Textes
     private(set) var selection: Set<URL> = [] {
         didSet { if selection.isEmpty != oldValue.isEmpty { selectionChangee(!selection.isEmpty) } }
     }
@@ -22,18 +31,25 @@ final class Plateau {
     @ObservationIgnored private let dossier: URL
     @ObservationIgnored private var fiches: [Fiche] = []
 
-    init(dossier: URL, taille: CGSize) {
+    init(dossier: URL, taille: CGSize, textes: Textes) {
         self.dossier = dossier
+        self.textes = textes
         self.taille = taille
     }
 
-    func relire() async {
+    /// `oublier` : le dossier est bien celui de l'utilisateur, l'index peut suivre ses suppressions.
+    func relire(oublier: Bool) async {
         let connues = Dictionary(fiches.map { ($0.url, $0) }, uniquingKeysWith: { premiere, _ in premiere })
         let nouvelles = await Self.lire(dossier, connues: connues)
         guard !Task.isCancelled, nouvelles != fiches || !lu else { return }
         fiches = nouvelles
         animer(lu) { disposer() }
         lu = true
+        let lisible = FileManager.default.isReadableFile(atPath: dossier.path(percentEncoded: false))
+        textes.lire(fiches, oublier: oublier && lisible) { [weak self] in
+            guard let self, !recherche.estVide else { return }
+            animer(true) { disposer() }
+        }
     }
 
     @concurrent
@@ -42,8 +58,10 @@ final class Plateau {
     }
 
     private func disposer() {
-        disposition = Disposition(filtre.garder(fiches))
-        // Une capture masquée par le filtre ne doit pas rester cochée : elle serait supprimée sans être vue.
+        var gardees = filtre.garder(fiches)
+        if !recherche.estVide { gardees = gardees.filter { recherche.trouve($0, dans: textes.index) } }
+        disposition = Disposition(gardees)
+        // Une capture masquée par le filtre ou la recherche ne doit pas rester cochée : elle serait supprimée sans être vue.
         if !selection.isEmpty { selection.formIntersection(disposition.tuiles.map(\.id)) }
     }
 
@@ -98,10 +116,11 @@ final class Miniatures {
     }
 }
 
-/// Ouvre le plateau et applique ses actions. Il ne prend jamais le focus.
+/// Ouvre le plateau et applique ses actions. Il ne prend le clavier que pour la recherche, sans activer l'app.
 @MainActor
 final class PlateauControleur {
     private let modele: Modele
+    private let textes: Textes
     private let cadres: () -> (plateau: NSRect, etendu: NSRect)
     private let dire: (String, (() -> Void)?) -> Void
     private let reglages: () -> Void
@@ -115,11 +134,12 @@ final class PlateauControleur {
     var estOuvert: Bool { ouvert != nil }
 
     init(
-        modele: Modele, cadres: @escaping () -> (plateau: NSRect, etendu: NSRect),
+        modele: Modele, textes: Textes, cadres: @escaping () -> (plateau: NSRect, etendu: NSRect),
         dire: @escaping (String, (() -> Void)?) -> Void, reglages: @escaping () -> Void,
         apercevoir: @escaping (URL, [Fiche]) -> Void, termine: @escaping () -> Void
     ) {
         self.modele = modele
+        self.textes = textes
         self.cadres = cadres
         self.dire = dire
         self.reglages = reglages
@@ -131,11 +151,17 @@ final class PlateauControleur {
 
     func ouvrir() {
         guard ouvert == nil else { return }
-        let plateau = Plateau(dossier: modele.dossier, taille: cadres().plateau.size)
+        let plateau = Plateau(dossier: modele.dossier, taille: cadres().plateau.size, textes: textes)
         plateau.selectionChangee = { [weak self] active in
             if active { self?.echap.activer() } else { self?.echap.desactiver() }
         }
         let panneau = PanneauVerre(contenu: PlateauVue(modele: modele, plateau: plateau, controleur: self))
+        // Pendant une sélection, Échap est réservé et n'arrive pas ici.
+        panneau.touche = { [weak self, weak plateau] code in
+            guard code == 53, let plateau else { return false }
+            if plateau.saisie.isEmpty { self?.fermer() } else { plateau.saisie = "" }
+            return true
+        }
         ouvert = (plateau, panneau)
         modele.plateauOuvert = true
         deploye = false
@@ -156,6 +182,7 @@ final class PlateauControleur {
         modele.plateauOuvert = false
         finition?.cancel()
         echap.desactiver()
+        textes.arreter()
         panneau.placer(cadres().etendu)
         plateau.passage.quitter(.rangee, panneau: panneau, termine: termine)
     }
