@@ -339,7 +339,7 @@ private struct ReglagesVue: View {
                     Text(modele.enDeplacement ? "Déplacement en cours…" : lieu)
                 }
             }
-            Section { ChoixDeploiement(preferences: preferences, montrer: montrerDeploiement) }
+            Section { ChoixDeploiement(preferences: preferences, aGauche: modele.coin.estAGauche, montrer: montrerDeploiement) }
             Section {
                 Toggle("Ouvrir Captures à la connexion", isOn: Binding(
                     get: { connexion.active }, set: { connexion.changer($0) }

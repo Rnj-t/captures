@@ -4,6 +4,8 @@ import SwiftUI
 /// Réglage de la disposition du bouton + : trois images à comparer, et la description de celle choisie.
 struct ChoixDeploiement: View {
     let preferences: Preferences
+    /// Côté de l'écran où la capsule est rangée : les images la montrent au même endroit.
+    let aGauche: Bool
     /// Développe le vrai bouton un instant.
     let montrer: () -> Void
 
@@ -35,7 +37,7 @@ struct ChoixDeploiement: View {
             montrer()
         } label: {
             VStack(spacing: 8) {
-                ImageDeploiement(deploiement: deploiement)
+                ImageDeploiement(deploiement: deploiement, aGauche: aGauche)
                     .frame(width: 112, height: 80)
                     .clipShape(.rect(cornerRadius: 8))
                     .padding(4)
@@ -57,6 +59,7 @@ struct ChoixDeploiement: View {
 /// Petit bureau avec une fenêtre et la capsule ; les options y sont en couleur d'accent. Dessiné sur 112 × 80 points.
 private struct ImageDeploiement: View {
     let deploiement: Deploiement
+    let aGauche: Bool
 
     var body: some View {
         Canvas { dessin, _ in
@@ -75,14 +78,21 @@ private struct ImageDeploiement: View {
             colline.addLine(to: CGPoint(x: 0, y: 80))
             dessin.fill(colline, with: .color(vague))
             forme(0, 0, 112, 6, 0, .white.opacity(0.55))
-            // Une fenêtre ouverte.
-            forme(10, 13, 62, 38, 4, .white)
-            forme(10, 20, 62, 1, 0, encre.opacity(0.14))
-            for x in [14.0, 18, 22] { forme(x, 15.6, 2.4, 2.4, 1.2, encre.opacity(0.3)) }
-            // La capsule.
-            forme(82, 62.5, 24, 11, 5.5, .white)
-            forme(86, 65, 6, 6, 1.5, vague)
-            trait(96, 68, 5, encre)
+            // Une fenêtre ouverte, du côté opposé à la capsule. Ses boutons restent à gauche, comme sur macOS.
+            let fenetre: CGFloat = aGauche ? 40 : 10
+            forme(fenetre, 13, 62, 38, 4, .white)
+            forme(fenetre, 20, 62, 1, 0, encre.opacity(0.14))
+            for x in [4.0, 8, 12] { forme(fenetre + x, 15.6, 2.4, 2.4, 1.2, encre.opacity(0.3)) }
+            // La capsule, contre le bord. L'image y reste avant le nombre, des deux côtés.
+            let capsule: CGFloat = aGauche ? 6 : 82
+            forme(capsule, 62.5, 24, 11, 5.5, .white)
+            forme(capsule + 4, 65, 6, 6, 1.5, vague)
+            trait(capsule + 14, 68, 5, encre)
+            // La suite est dessinée pour une capsule à droite, et retournée si elle est à gauche.
+            if aGauche {
+                dessin.translateBy(x: 112, y: 0)
+                dessin.scaleBy(x: -1, y: 1)
+            }
             // Les options, puis le bouton + par-dessus.
             switch deploiement {
             case .pastilles:
