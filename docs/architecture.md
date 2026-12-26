@@ -46,6 +46,8 @@ Aucune dépendance externe n'est prévue.
 
 - Une image reçue par AirDrop est reconnue à la marque de macOS (`com.apple.quarantine`, qui cite `sharingd`). L'app surveille Téléchargements par événements, attend une seconde sans changement, puis déplace l'envoi. Elle regarde encore pendant 5 secondes après un événement, car la marque peut être posée après la création du fichier. Elle pose sur chaque image `io.github.rnj-t.captures.recue`, avec l'heure d'arrivée : le plateau s'en sert comme date.
 
+- Une image change de disque par copie : sous un nom caché (`.captures-copie-…`), puis sous son vrai nom. L'original n'est supprimé qu'une fois la copie complète et écrite sur le disque. Une copie interrompue est retirée au déplacement suivant.
+
 Fichiers créés hors du dossier des captures, à supprimer à la désinstallation :
 
 - `~/Library/Preferences/io.github.rnj-t.captures.plist` : les réglages ;
