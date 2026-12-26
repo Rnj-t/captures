@@ -73,6 +73,9 @@ final class PanneauVerre: NSPanel {
 
     override func sendEvent(_ evenement: NSEvent) {
         if evenement.type == .keyDown, touche(evenement.keyCode) { return }
+        // Un champ déjà en saisie reçoit le clic par son éditeur de texte, sans passer par le champ lui-même.
+        if evenement.type == .leftMouseDown, !isKeyWindow,
+           contentView?.superview?.hitTest(evenement.locationInWindow) is NSText { prendreClavier() }
         super.sendEvent(evenement)
     }
 
