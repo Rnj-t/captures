@@ -4,6 +4,7 @@
 // « plateau <numéro de l'app> <endroit> » vise le plateau ouvert.
 // « carte <numéro de l'app> <endroit> » vise la carte d'arrivée, « annuler <numéro de l'app> » le message à côté de la capsule.
 import AppKit
+import Vision
 
 let ecran = NSScreen.main!
 let zone = ecran.visibleFrame
@@ -114,9 +115,19 @@ case "plateau":
     default: print("Endroit inconnu"); exit(1)
     }
     exit(0)
-case "bas": // Clique sur le bouton du bas de la fenêtre de 420 points de large.
-    guard let fenetre = fenetres(options[2]).first(where: { $0.width == 420 }) else { print("Fenêtre absente"); exit(1) }
-    cliquer(CGPoint(x: fenetre.midX, y: fenetre.maxY - 46)); exit(0)
+case "texte": // Lit l'écran, puis clique sur le texte donné. Usage : texte <photo> <texte>
+    let photo = Process()
+    photo.executableURL = URL(filePath: "/usr/sbin/screencapture")
+    photo.arguments = ["-x", options[2]]
+    try? photo.run(); photo.waitUntilExit()
+    let demande = VNRecognizeTextRequest()
+    demande.recognitionLanguages = ["fr-FR"]
+    try? VNImageRequestHandler(url: URL(filePath: options[2])).perform([demande])
+    let textes = (demande.results ?? []).compactMap { lu in lu.topCandidates(1).first.map { ($0.string, lu.boundingBox) } }
+    guard let (_, cadre) = textes.last(where: { $0.0 == options[3] }) else {
+        print("« \(options[3]) » absent de l'écran : \(textes.map(\.0))"); exit(1)
+    }
+    cliquer(CGPoint(x: cadre.midX * ecran.frame.width, y: (1 - cadre.midY) * ecran.frame.height)); exit(0)
 case "menu": // Clic droit sur la capsule, photo du menu, puis clic sur sa première ligne.
     envoyer(.mouseMoved, pastille); usleep(900_000)
     for type in [CGEventType.rightMouseDown, .rightMouseUp] {

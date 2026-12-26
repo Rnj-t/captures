@@ -23,6 +23,11 @@ defaults delete $domaine 2>/dev/null || true
 mkdir -p "$signature"; touch "$signature/temoin"
 traces() { { find "$HOME/Library" /Applications -iname '*captures*' 2>/dev/null || true; } | sort; }
 traces > "$temporaire/avant"
+# Autorisations des autres apps, qui ne doivent pas changer.
+autres() { for b in "/Library/Application Support/com.apple.TCC/TCC.db" "$HOME/Library/Application Support/com.apple.TCC/TCC.db"; do
+  sudo sqlite3 "$b" "select service, client, auth_value from access where client != '$domaine' order by 1, 2" || echouer "Autorisations illisibles"
+done; }
+autres > "$temporaire/autres"; echo "Autorisations d'autres apps : $(wc -l < "$temporaire/autres" | tr -d ' ')"
 
 installer() { # dossier des captures
   ditto build/Captures.app "$installee"
@@ -42,13 +47,14 @@ desinstaller() {
   [ ! -e "$installee" ] || echouer "L'app est restée dans Applications"
   kill -0 $app 2>/dev/null || echouer "L'app s'est arrêtée avant l'écran final"
   echo "Écran final : $(build/souris taille "$app" | tr '\n' ' ')"
-  # Le fichier de l'app n'existe plus : macOS peut ne plus décrire ses boutons aux autres apps.
-  nommer "Fermer" || { echo "::warning::« Fermer » introuvable par l'accessibilité : clic à sa place"; build/souris bas "$app" || echouer "L'écran final a disparu"; }
+  # Le fichier de l'app n'existe plus : macOS ne décrit plus ses boutons aux autres apps. L'essai lit donc l'écran.
+  build/souris texte "$sortie/desinstallation-fin-$1.png" "Fermer" || echouer "Bouton « Fermer » illisible"
   sleep 3
   if kill -0 $app 2>/dev/null; then echouer "L'app tourne encore"; fi
   wait $app 2>/dev/null || true; app=
   traces > "$temporaire/apres"
   diff "$temporaire/avant" "$temporaire/apres" || echouer "Il reste des traces de l'app"
+  diff "$temporaire/autres" <(autres) || echouer "Les autorisations d'autres apps ont changé"
   if defaults read $domaine >/dev/null 2>&1; then echouer "Il reste des réglages"; fi
   for base in "/Library/Application Support/com.apple.TCC/TCC.db" "$HOME/Library/Application Support/com.apple.TCC/TCC.db"; do
     n=$(sudo sqlite3 "$base" "select count(*) from access where client='$domaine'" 2>/dev/null || echo illisible)
