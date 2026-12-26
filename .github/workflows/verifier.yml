@@ -54,6 +54,8 @@ jobs:
         run: scripts/essayer-apercu.sh
       - name: Essayer la recherche
         run: scripts/essayer-recherche.sh
+      - name: Mesurer la mémoire
+        run: scripts/mesurer-memoire.sh
       - name: Essayer les réglages
         run: scripts/essayer-reglages.sh
       - name: Essayer le choix du dossier

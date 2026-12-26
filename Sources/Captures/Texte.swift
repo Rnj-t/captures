@@ -20,6 +20,9 @@ final class Textes {
     @ObservationIgnored private var ecriture: Task<Void, Never>?
     @ObservationIgnored private lazy var ouverture: Task<IndexTextes, Never> = Task { await Self.ouvrir(Self.fichier) }
 
+    /// Pour mesurer la mémoire de l'app sans l'outil de lecture de macOS.
+    private static let sansLecture = UserDefaults.standard.bool(forKey: "essaiSansTexte")
+
     private static let fichier = URL.applicationSupportDirectory.appending(path: "Captures/textes.json")
 
     private func ouvrir() async {
@@ -34,6 +37,7 @@ final class Textes {
     func texte(_ fiche: Fiche) async -> String {
         await ouvrir()
         if let connu = index.texte(fiche) { return connu }
+        if Self.sansLecture { return "" }
         do {
             let texte = try await Self.lire(fiche.url)
             index.noter(texte, pour: fiche)
