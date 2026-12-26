@@ -41,6 +41,11 @@ public struct Vignette: Identifiable, @unchecked Sendable {
     public let id: URL
     public let image: CGImage
 
+    public init(id: URL, image: CGImage) {
+        self.id = id
+        self.image = image
+    }
+
     /// Décode une version réduite, sans charger l'original en mémoire.
     public init?(_ url: URL, cote: Int) {
         let source = CGImageSourceCreateWithURL(

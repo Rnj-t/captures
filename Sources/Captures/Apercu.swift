@@ -34,6 +34,8 @@ final class ApercuControleur {
     private let epinglee: (URL, Bool) -> Void
     private let termine: () -> Void
     private let textes: Textes
+    /// À part de celui du texte : l'aperçu ne doit pas attendre la lecture des autres images.
+    private let lecteur = Lecteur(presse: true)
     private var ouvert: (apercu: Apercu, panneau: PanneauVerre)?
     private var fiches: [Fiche] = []
     private var rang = 0
@@ -110,7 +112,7 @@ final class ApercuControleur {
             pixels: fiche.pixels, echelle: ecran.backingScaleFactor, ecran: ecran.visibleFrame.size
         )
         chargement = Task { [weak self] in
-            let vignette = await Self.decoder(fiche.url, cote: Vignette.cote(pixels: fiche.pixels, remplir: cadrage.image))
+            let vignette = await self?.decoder(fiche.url, cote: Vignette.cote(pixels: fiche.pixels, remplir: cadrage.image))
             guard !Task.isCancelled, let self else { return }
             montrer(Apercu.Vue(fiche: fiche, image: vignette?.image, cadrage: cadrage), sur: ecran)
             guard vignette != nil else { return }
@@ -121,9 +123,13 @@ final class ApercuControleur {
         }
     }
 
-    @concurrent
-    private nonisolated static func decoder(_ url: URL, cote: Int) async -> Vignette? {
-        Task.isCancelled ? nil : Vignette(url, cote: cote)
+    private func decoder(_ url: URL, cote: Int) async -> Vignette? {
+        do {
+            return try await lecteur.image(url, cote: cote)
+        } catch {
+            if !(error is CancellationError) { journaliser("aperçu", error) }
+            return nil
+        }
     }
 
     private func montrer(_ vue: Apercu.Vue, sur ecran: NSScreen) {
