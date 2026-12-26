@@ -42,6 +42,12 @@ jobs:
           scripts/rendu.sh plateau image clic
           scripts/rendu.sh glisser image glisser
           scripts/rendu.sh autorisation image rien -autorisationExpliquee NO -essaiSansAutorisation YES
+      - name: Essayer la recherche
+        run: scripts/essayer-recherche.sh
+      # Mesurée même si l'essai précédent échoue.
+      - name: Mesurer la mémoire
+        if: ${{ !cancelled() }}
+        run: scripts/mesurer-memoire.sh
       - name: Essayer la mise au repos
         run: scripts/essayer-repos.sh
       - name: Essayer la capture
@@ -52,10 +58,6 @@ jobs:
         run: scripts/essayer-plateau.sh
       - name: Essayer l'aperçu
         run: scripts/essayer-apercu.sh
-      - name: Essayer la recherche
-        run: scripts/essayer-recherche.sh
-      - name: Mesurer la mémoire
-        run: scripts/mesurer-memoire.sh
       - name: Essayer les réglages
         run: scripts/essayer-reglages.sh
       - name: Essayer le choix du dossier

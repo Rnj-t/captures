@@ -32,10 +32,15 @@ for essai in $(seq 60); do [ -e "$index" ] && grep -q "Londres" "$index" && grep
 echo "Index : images lues à l'ouverture du plateau, fichier privé"
 
 build/souris plateau "$app" champ; sleep 0.5; build/souris ecrire "PARIS ete"; sleep 1
+etat=$(build/souris etat "$app")
 screencapture -x "$sortie/recherche.png"
 [ "$(lsappinfo front)" = "$avant" ] || echouer "La recherche a activé l'app"
 build/souris plateau "$app" ouvrir; sleep 1.5
-build/souris nommer "$app" "Copier le texte" >/dev/null || echouer "Aucun résultat pour « PARIS ete »"
+build/souris nommer "$app" "Copier le texte" >/dev/null || echouer "Aucun résultat pour « PARIS ete ». Après la saisie :
+$etat
+Après le clic :
+$(build/souris etat "$app")
+Index : $(cat "$index")"
 sleep 0.6; pbpaste | grep -q "Paris" || echouer "Mauvais résultat : $(pbpaste | head -3)"
 ! build/souris nommer "$app" "Capture suivante" >/dev/null || echouer "La recherche garde trop de captures"
 echo "Recherche : une seule capture, malgré les accents, les majuscules et l'ordre des mots"
