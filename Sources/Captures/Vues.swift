@@ -17,6 +17,9 @@ struct CapsuleVue: View {
     let modele: Modele
     let autorisation: Autorisation
     let capturer: () -> Void
+    /// Types de capture proposés aussi par VoiceOver.
+    let capturerEcran: () -> Void
+    let capturerFenetre: () -> Void
     let reglages: () -> Void
     let basculer: () -> Void
     let glisser: () -> Void
@@ -39,15 +42,23 @@ struct CapsuleVue: View {
                             .frame(width: gabarit.hauteur, height: gabarit.hauteur)
                             .contentShape(.circle)
                     }
-                    .help(autorisation.accordee ? "Nouvelle capture (\(Preferences.partagees.raccourci.texte))" : "Autoriser la capture d'écran")
+                    .help(autorisation.accordee ? "Zone personnalisée (\(Preferences.partagees.raccourci.texte))" : "Autoriser la capture d'écran")
                     .accessibilityLabel(autorisation.accordee ? "Nouvelle capture" : "Nouvelle capture, à autoriser")
+                    .accessibilityActions {
+                        if autorisation.accordee {
+                            Button("Capturer l'écran", action: capturerEcran)
+                            Button("Capturer une fenêtre", action: capturerFenetre)
+                        }
+                    }
                     .glassEffect(.teinte(apparence).interactive(), in: .capsule)
                     .glassEffectID("bouton", in: verre)
+                    .opacity(modele.boutonAgrandi ? 0 : 1)
                     .glassEffectTransition(.matchedGeometry)
                 }
 
                 Button(action: basculer) {
                     contenu
+                        .environment(\.layoutDirection, .leftToRight)
                         .frame(width: gabarit.capsule, height: gabarit.hauteur)
                         .contentShape(.capsule)
                 }
@@ -56,9 +67,11 @@ struct CapsuleVue: View {
                 .glassEffect(.teinte(apparence).interactive(), in: .capsule)
                 .glassEffectID("capsule", in: verre)
             }
+            // Le bouton reste du côté de l'intérieur de l'écran, où il a la place de se développer.
+            .environment(\.layoutDirection, modele.coin.estAGauche ? .rightToLeft : .leftToRight)
         }
         // Hors du conteneur : à l'intérieur, le verre passerait par-dessus le repère.
-        .overlay(alignment: .topLeading) {
+        .overlay(alignment: modele.coin.estAGauche ? .topTrailing : .topLeading) {
             if !autorisation.accordee {
                 Image(systemName: "exclamationmark.circle.fill")
                     .font(.system(size: modele.reduite ? 13 : 18))

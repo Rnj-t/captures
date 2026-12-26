@@ -43,6 +43,11 @@ public enum Coin: String, CaseIterable, Sendable {
         )
     }
 
+    /// Cadre du bouton +, du côté de la capsule tourné vers l'intérieur de l'écran.
+    public func cadreBouton(largeur: CGFloat, capsule: CGRect) -> CGRect {
+        CGRect(x: estAGauche ? capsule.maxX - largeur : capsule.minX, y: capsule.minY, width: largeur, height: capsule.height)
+    }
+
     /// Cadre d'un message : à côté de la capsule, vers l'intérieur de l'écran.
     public func cadreMessage(taille: CGSize, capsule: CGRect, ecart: CGFloat) -> CGRect {
         CGRect(

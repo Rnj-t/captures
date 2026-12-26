@@ -25,6 +25,8 @@ final class Preferences {
     static let partagees = Preferences()
 
     var copieAutomatique: Bool { didSet { UserDefaults.standard.set(copieAutomatique, forKey: "copieAutomatique") } }
+    /// Disposition du bouton +.
+    var deploiement: Deploiement { didSet { UserDefaults.standard.set(deploiement.rawValue, forKey: "deploiement") } }
     var teinte: Teinte { didSet { UserDefaults.standard.set(teinte.rawValue, forKey: "teinte") } }
     var apparence: Apparence {
         didSet {
@@ -43,6 +45,7 @@ final class Preferences {
     private init() {
         let reglages = UserDefaults.standard
         copieAutomatique = reglages.bool(forKey: "copieAutomatique")
+        deploiement = reglages.string(forKey: "deploiement").flatMap(Deploiement.init) ?? .pastilles
         teinte = reglages.string(forKey: "teinte").flatMap(Teinte.init) ?? .aucune
         apparence = reglages.string(forKey: "apparence").flatMap(Apparence.init) ?? .auto
         let garde = reglages.string(forKey: "raccourciNom").map {

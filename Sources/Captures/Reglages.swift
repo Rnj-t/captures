@@ -102,12 +102,17 @@ final class ReglagesControleur: NSObject, NSWindowDelegate {
     private let connexion = Connexion()
     private let ecoute: EcouteRaccourci
     private let reception: Reception
+    private let montrerDeploiement: () -> Void
     private let desinstaller: () -> Void
     private(set) var fenetre: NSWindow?
     /// Vrai quand un redémarrage ferait perdre un choix en cours.
     var estOccupe: Bool { ecoute.active || fenetre?.attachedSheet != nil }
 
-    init(modele: Modele, miseAJour: MiseAJour, raccourci: Raccourci, reception: Reception, desinstaller: @escaping () -> Void) {
+    init(
+        modele: Modele, miseAJour: MiseAJour, raccourci: Raccourci, reception: Reception,
+        montrerDeploiement: @escaping () -> Void, desinstaller: @escaping () -> Void
+    ) {
+        self.montrerDeploiement = montrerDeploiement
         self.reception = reception
         self.desinstaller = desinstaller
         self.modele = modele
@@ -121,6 +126,7 @@ final class ReglagesControleur: NSObject, NSWindowDelegate {
             let nouvelle = FenetreReglages(contentViewController: NSHostingController(rootView: ReglagesVue(
                 modele: modele, miseAJour: miseAJour, connexion: connexion, ecoute: ecoute, reception: reception,
                 changerDossier: { [weak self] in self?.changerDossier() },
+                montrerDeploiement: montrerDeploiement,
                 desinstaller: { [weak self] in
                     guard let self, !self.modele.enDeplacement else { return }
                     fenetre?.close()
@@ -219,6 +225,7 @@ private struct ReglagesVue: View {
     let ecoute: EcouteRaccourci
     let reception: Reception
     let changerDossier: () -> Void
+    let montrerDeploiement: () -> Void
     let desinstaller: () -> Void
     @Bindable var preferences = Preferences.partagees
 
@@ -257,6 +264,7 @@ private struct ReglagesVue: View {
                         Text(modele.enDeplacement ? "Déplacement en cours…" : lieu)
                     }
                 }
+                Section { ChoixDeploiement(preferences: preferences, montrer: montrerDeploiement) }
                 Section {
                     Toggle("Ouvrir Captures à la connexion", isOn: Binding(
                         get: { connexion.active }, set: { connexion.changer($0) }

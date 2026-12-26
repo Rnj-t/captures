@@ -12,6 +12,12 @@ Décisions prises le 25 décembre 2026.
 | Technologie | Swift natif | MAC-1 |
 | Style | Propre à l'app, en Liquid Glass | MAC-1, MAC-19 |
 | Capture | L'app capture elle-même l'écran, en PNG, sans la capsule ni le pointeur | MAC-4 |
+| Types de capture | Au survol, le bouton + se développe et montre Écran et Fenêtre, puis se referme ; les options ne restent jamais affichées. Un clic sur + ou le raccourci lance la zone, où un simple clic prend tout l’écran. Décidé le 26 décembre 2026 | MAC-80 |
+| Capture d’un écran | Immédiate : l’écran où se trouve la capsule | MAC-80 |
+| Capture d’une fenêtre | Un clic sur la fenêtre éclairée. Elle sort seule et entière, même recouverte en partie, sans son ombre. Un clic à côté des fenêtres ne fait rien | MAC-80 |
+| Disposition du bouton + | Trois choix illustrés dans les réglages : Pastilles (au départ), En ligne ou En colonne. Le vrai bouton se développe un instant pour montrer le choix | MAC-80 |
+| Bouton + et plateau ouvert | Le survol n’ouvre pas les options, pour garder la sélection | MAC-80 |
+| Capsule à gauche de l’écran | Le bouton + passe à sa droite, vers l’intérieur de l’écran, où il a la place de se développer | MAC-80 |
 | Raccourci | `⇧⌘2`, modifiable dans les réglages. Il faut ⌘ ou ⌃, mais pas ⌘ seul : `⌘C` cesserait de marcher dans les autres apps | MAC-4, MAC-17 |
 | Autorisation d'écran | Expliquée au premier lancement, puis au clic sur le bouton de capture | MAC-5 |
 | Dossier | Choisi au premier lancement. Une app déjà utilisée garde Images/Captures, sans question | MAC-13 |

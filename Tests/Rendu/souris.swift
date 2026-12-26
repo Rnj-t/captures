@@ -53,6 +53,11 @@ switch options[1] {
 case "bouton": // Sans capture, le bouton est plus près du bord.
     envoyer(.mouseMoved, pastille); usleep(900_000)
     cliquer(point(zone.maxX - (options.last == "vide" ? 114 : 200), zone.minY + 48)); exit(0)
+case "survoler-plus": // S'arrête sur le bouton +, le temps que ses options s'ouvrent.
+    envoyer(.mouseMoved, pastille); usleep(900_000)
+    let plus = point(zone.maxX - (options.last == "vide" ? 114 : 200), zone.minY + 48)
+    envoyer(.mouseMoved, plus); usleep(100_000)
+    envoyer(.mouseMoved, CGPoint(x: plus.x + 1, y: plus.y)); usleep(900_000); exit(0)
 case "approcher": envoyer(.mouseMoved, pastille); exit(0)
 case "eloigner": envoyer(.mouseMoved, CGPoint(x: ecran.frame.midX, y: ecran.frame.midY)); exit(0)
 case "taille": // Taille du verre de l'app dont on donne le numéro, sans la marge de l'ombre.
@@ -163,6 +168,12 @@ case "menu": // Clic droit sur la capsule, photo du menu, puis clic sur sa premi
     photo.arguments = ["-x", options[3]]
     try? photo.run(); photo.waitUntilExit()
     cliquer(CGPoint(x: c["X"]! + 50, y: c["Y"]! + 18)); exit(0)
+case "fenetre": // Numéro de la grande fenêtre de l'app donnée, pour la photographier avec « screencapture -l ».
+    let toutes = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
+    guard let numero = toutes.first(where: {
+        $0[kCGWindowOwnerPID as String] as? Int == Int(options[2]) && $0[kCGWindowLayer as String] as? Int == 0
+    })?[kCGWindowNumber as String] as? Int else { print("Pas de fenêtre"); exit(1) }
+    print(numero); exit(0)
 case "nommer": // Clique sur l'élément dont le nom commence par ce texte, comme le ferait VoiceOver.
     func lire(_ element: AXUIElement, _ attribut: String) -> CFTypeRef? {
         var valeur: CFTypeRef?
