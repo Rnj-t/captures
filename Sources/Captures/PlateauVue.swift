@@ -259,7 +259,7 @@ private struct TuileVue: View {
                 PoigneeImage(
                     url: fiche.url, apercu: image,
                     nom: (enSelection ? (cochee ? "Désélectionner " : "Sélectionner ") : "Ouvrir ") + fiche.nom
-                        + (fiche.epinglee ? ", épinglée" : ""),
+                        + (fiche.recue ? ", reçue par AirDrop" : "") + (fiche.epinglee ? ", épinglée" : ""),
                     ouvrir: { controleur.ouvrirImage(fiche.url) },
                     compagnes: { controleur.compagnes(fiche.url) },
                     glisser: { controleur.glisser($0) },
@@ -275,6 +275,15 @@ private struct TuileVue: View {
                 RoundedRectangle(cornerRadius: 15)
                     .strokeBorder(cochee ? Color.accentColor : .primary.opacity(0.1), lineWidth: cochee ? 3 : 1)
                     .allowsHitTesting(false)
+            }
+            .overlay(alignment: .topLeading) {
+                if fiche.recue {
+                    // L'icône de macOS a déjà son fond : l'ombre suffit à la détacher d'une photo claire ou bleue.
+                    IconeAirDrop(cote: 22)
+                        .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+                        .padding(8)
+                        .allowsHitTesting(false) // Déjà dit avec le nom.
+                }
             }
             .overlay(alignment: .bottomTrailing) {
                 if fiche.epinglee {

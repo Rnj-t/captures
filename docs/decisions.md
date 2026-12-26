@@ -21,6 +21,7 @@ Décisions prises le 25 décembre 2026.
 | AirDrop | Les images reçues de l'iPhone rejoignent les captures, une fois la réception activée, au premier lancement ou dans les réglages | MAC-15, MAC-16 |
 | AirDrop, images concernées | Seulement celles reçues après l'activation. Une image remise dans Téléchargements n'est pas reprise | MAC-16 |
 | AirDrop, date | Une photo se range à sa date d'arrivée, et non à celle de la prise de vue | MAC-16 |
+| AirDrop, repère | L’icône d’AirDrop fournie par macOS, sans cercle autour, en haut à gauche de chaque image reçue dans le plateau, et devant la date dans l’aperçu | MAC-16 |
 | AirDrop, plateau ou aperçu ouvert | Un message avec « Annuler » remplace la carte | MAC-16 |
 | Photos HEIC | Original conservé, copie en JPEG | MAC-16 |
 | Apparence | Auto (suit le Mac), Clair ou Sombre | MAC-18 |

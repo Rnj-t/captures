@@ -32,6 +32,8 @@ struct AirDropTests {
         #expect(rangees.map(\.url.lastPathComponent) == ["photo 2.png"])
         // Rangée à sa date d'arrivée.
         #expect(Inventaire.images(captures).first { $0.url.lastPathComponent == "photo 2.png" }?.date == depuis)
+        // Reconnaissable dans le plateau, contrairement à la capture du même nom.
+        #expect(Fiche.lire(captures).filter(\.recue).map(\.nom) == ["photo 2"])
 
         try #require(rangees.first).rendre()
         #expect(FileManager.default.fileExists(atPath: arrivees.appending(path: "photo.png").path(percentEncoded: false)))

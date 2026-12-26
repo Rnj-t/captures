@@ -85,8 +85,18 @@ attendre_carte "Arrivée lente"; cmp "$temporaire/lente.png" "$captures/lente.pn
 build/souris echap; sans_carte "Échap"; [ -f "$captures/lente.png" ] || echouer "Échap a retiré l'image"
 echo "Arrivée lente : déplacée une fois complète ; Échap ferme la carte et garde l'image"
 
-# Plateau ouvert : un message remplace la carte.
-build/souris clic; sleep 1.5
+# Le plateau et l'aperçu disent quelles images viennent d'AirDrop.
+image "$captures" capture.png
+build/souris clic; sleep 2; screencapture -x "$sortie/airdrop-reperes.png"
+build/souris etat "$app" > "$temporaire/etat"
+[ "$(grep -c "Ouvrir .*, reçue par AirDrop" "$temporaire/etat")" -ge 4 ] || { cat "$temporaire/etat"; echouer "Images AirDrop sans repère dans le plateau"; }
+grep "Ouvrir capture" "$temporaire/etat" | { ! grep -q "AirDrop"; } || echouer "Une capture porte le repère AirDrop"
+nommer "Ouvrir lente"; sleep 1.5; screencapture -x "$sortie/airdrop-apercu.png"
+build/souris etat "$app" > "$temporaire/etat"; grep "reçue par AirDrop" "$temporaire/etat" | grep -qv "Ouvrir " || { cat "$temporaire/etat"; echouer "L'aperçu ne dit pas qu'elle vient d'AirDrop"; }
+build/souris echap; sleep 1; rm "$captures/capture.png"
+echo "Repère AirDrop : sur les images reçues seulement, dans le plateau et l'aperçu"
+
+# Plateau encore ouvert : un message remplace la carte.
 image "$temporaire" plateau.png; marquer "$temporaire/plateau.png" "$(date +%s)"; mv "$temporaire/plateau.png" "$arrivees/"
 for _ in $(seq 20); do [ -f "$captures/plateau.png" ] && break; sleep 0.25; done; sleep 0.8
 screencapture -x "$sortie/airdrop-plateau.png"; if carte; then echouer "La carte s'ouvre par-dessus le plateau"; fi
