@@ -55,6 +55,7 @@ struct CapsuleVue: View {
                 Button(action: basculer) {
                     contenu
                         .frame(width: gabarit.capsule, height: gabarit.hauteur)
+                        .clipShape(.capsule) // Pendant l'ouverture, la flèche déborderait du verre.
                         .contentShape(.capsule)
                 }
                 .accessibilityLabel(modele.plateauOuvert ? "Fermer le plateau" : "Ouvrir le plateau")
