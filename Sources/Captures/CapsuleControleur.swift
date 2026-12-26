@@ -111,8 +111,10 @@ final class CapsuleControleur {
     // MARK: Repos
 
     private static let delaiRepos = Duration.seconds(4)
-    /// La même dans les deux sens : l'ouverture est l'inverse de la fermeture. Ralentie dans un essai, pour la filmer.
-    private static let dureeRepos = 0.42 * max(1, UserDefaults.standard.double(forKey: "essaiLenteur"))
+    /// Ralentit l'animation pour un essai, et la joue même si le Mac demande de réduire les animations.
+    private static let lenteur = UserDefaults.standard.double(forKey: "essaiLenteur")
+    /// La même dans les deux sens : l'ouverture est l'inverse de la fermeture.
+    private static let dureeRepos = 0.42 * max(1, lenteur)
 
     private var sourisDessus: Bool { cadreCapsule.contains(NSEvent.mouseLocation) }
 
@@ -160,7 +162,7 @@ final class CapsuleControleur {
     private func changer(_ changement: @MainActor () -> Void) {
         finition?.cancel()
         guard depart == nil else { return changement() } // Rangée à la fin du déplacement.
-        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+        guard Self.lenteur > 0 || !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
             changement()
             return ranger(anime: false)
         }

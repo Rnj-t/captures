@@ -19,8 +19,7 @@ struct Photo {
 }
 
 let chemins = Array(CommandLine.arguments.dropFirst())
-guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { print("Animations désactivées sur cette machine"); exit(2) }
-guard let repos = Photo(chemins[0]) else { print("Photo au repos illisible"); exit(2) }
+guard let repos = Photo(chemins[0]) else { print("Photo au repos illisible"); exit(1) }
 /// Avancée du changement, depuis le bord droit de la photo, en pour cent de sa largeur.
 let avancees = chemins.dropFirst().map { chemin -> Int in
     guard let photo = Photo(chemin), photo.largeur == repos.largeur, photo.hauteur == repos.hauteur else { return -1 }
