@@ -92,7 +92,7 @@ build/souris etat "$app" > "$temporaire/etat"
 [ "$(grep -c "Ouvrir .*, reçue par AirDrop" "$temporaire/etat")" -ge 4 ] || { cat "$temporaire/etat"; echouer "Images AirDrop sans repère dans le plateau"; }
 grep "Ouvrir capture" "$temporaire/etat" | { ! grep -q "AirDrop"; } || echouer "Une capture porte le repère AirDrop"
 nommer "Ouvrir lente"; sleep 1.5; screencapture -x "$sortie/airdrop-apercu.png"
-build/souris etat "$app" > "$temporaire/etat"; grep -q "· AirDrop" "$temporaire/etat" || { cat "$temporaire/etat"; echouer "L'aperçu ne dit pas qu'elle vient d'AirDrop"; }
+build/souris etat "$app" > "$temporaire/etat"; grep "reçue par AirDrop" "$temporaire/etat" | grep -qv "Ouvrir " || { cat "$temporaire/etat"; echouer "L'aperçu ne dit pas qu'elle vient d'AirDrop"; }
 build/souris echap; sleep 1; rm "$captures/capture.png"
 echo "Repère AirDrop : sur les images reçues seulement, dans le plateau et l'aperçu"
 
