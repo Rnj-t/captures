@@ -209,7 +209,8 @@ final class MiseAJour {
                 if etat == .recherche { etat = .aJour }
             case .failure(let erreur):
                 let message = (erreur as? Echec)?.message ?? "GitHub ne répond pas"
-                if etat == .recherche { etat = .sansReponse(message) }
+                // Une recherche automatique échoue en silence : l'erreur ne répond qu'à un clic.
+                if etat == .recherche { etat = demandee ? .sansReponse(message) : avant }
                 Journal.ecrire("mise à jour : \(message)")
             }
         }

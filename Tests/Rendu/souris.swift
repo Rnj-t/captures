@@ -212,7 +212,7 @@ case "etat": // Champs et boutons visibles de l'app, pour comprendre un échec.
     }
     func decrire(_ element: AXUIElement) {
         let role = lire(element, kAXRoleAttribute) as? String ?? ""
-        if [kAXTextFieldRole, kAXButtonRole, kAXStaticTextRole, kAXWindowRole, kAXImageRole].contains(role) {
+        if [kAXTextFieldRole, kAXButtonRole, kAXStaticTextRole, kAXWindowRole, kAXImageRole, "AXHeading"].contains(role) {
             let textes = [kAXDescriptionAttribute, kAXTitleAttribute, kAXValueAttribute].compactMap { lire(element, $0) as? String }
             print("  \(role) \(textes) clavier=\(lire(element, kAXFocusedAttribute) as? Bool ?? false)")
         }
