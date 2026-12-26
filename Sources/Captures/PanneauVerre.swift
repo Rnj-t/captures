@@ -1,4 +1,5 @@
 import AppKit
+import CapturesCoeur
 import SwiftUI
 
 /// Panneau transparent qui flotte au-dessus des fenêtres sans jamais activer l'app.
@@ -6,7 +7,9 @@ import SwiftUI
 final class PanneauVerre: NSPanel {
     private let clavier: Bool
 
-    init(contenu: some View, clavier: Bool = false, survol: Survol? = nil) {
+    /// `tailleFixe` : le contenu garde cette taille quand la fenêtre change de cadre, ancré avec `ancrer`.
+    /// Sans cela, SwiftUI anime aussi le changement de fenêtre, et le contenu part du mauvais endroit.
+    init(contenu: some View, clavier: Bool = false, survol: Survol? = nil, tailleFixe: CGSize? = nil) {
         self.clavier = clavier
         super.init(
             contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
@@ -21,9 +24,16 @@ final class PanneauVerre: NSPanel {
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         let vue = VueHote(rootView: AnyView(contenu))
         vue.sizingOptions = []
-        vue.survol = survol
-        contentView = vue
+        if let tailleFixe {
+            contentView = Ancrage(vue, taille: tailleFixe, survol: survol)
+        } else {
+            vue.survol = survol
+            contentView = vue
+        }
     }
+
+    /// Coin de la fenêtre où reste le contenu de taille fixe.
+    func ancrer(_ coin: Coin) { (contentView as? Ancrage)?.coin = coin }
 
     /// `cadre` : celui du verre, sans le bord réservé à l'ombre.
     func placer(_ cadre: NSRect) {
@@ -39,6 +49,47 @@ final class PanneauVerre: NSPanel {
     /// redevient flou sans autre effet, et `PanneauVerreTests` le signale.
     @objc(_hasActiveAppearance)
     func aApparenceActive() -> Bool { true }
+}
+
+/// Tient une vue de taille fixe dans un coin. Une fenêtre plus petite n'en montre qu'une partie.
+final class Ancrage: NSView {
+    private let vue: NSView
+    private let taille: CGSize
+    private let survol: Survol?
+    var coin = Coin.basDroite {
+        didSet {
+            guard coin != oldValue else { return }
+            ranger()
+            vue.layoutSubtreeIfNeeded()
+        }
+    }
+
+    init(_ vue: NSView, taille: CGSize, survol: Survol?) {
+        self.vue = vue
+        self.taille = taille
+        self.survol = survol
+        super.init(frame: .zero)
+        addSubview(vue)
+        ranger()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("Non utilisé") }
+
+    override func resizeSubviews(withOldSize ancienne: NSSize) { ranger() }
+
+    private func ranger() {
+        vue.frame = CGRect(
+            x: coin.estAGauche ? 0 : bounds.width - taille.width, y: coin.estEnHaut ? bounds.height - taille.height : 0,
+            width: taille.width, height: taille.height
+        )
+    }
+
+    /// Le survol suit la fenêtre, et non la vue, plus grande qu'elle.
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        survol?.suivre(self)
+    }
 }
 
 /// Accepte le premier clic, même quand une autre app est active.

@@ -32,3 +32,20 @@ verifier vide 122x56
 sleep 5; verifier vide-au-repos 32x32
 cp "$(ls build/images/*.png | head -1)" "$vide/essai.png"; sleep 1.5
 verifier premiere-capture 208x56
+kill $app; wait $app 2>/dev/null || true
+
+# Filme le réveil et la mise au repos : le contenu doit rester près du bord, sans saut.
+[ -x build/decor ] || swiftc Tests/Rendu/decor.swift -o build/decor
+swiftc Tests/Rendu/film.swift -o build/film
+python3 -c 'import struct,sys,zlib
+def bloc(t,d): return struct.pack(">I",len(d))+t+d+struct.pack(">I",zlib.crc32(t+d))
+sys.stdout.buffer.write(b"\x89PNG\r\n\x1a\n"+bloc(b"IHDR",struct.pack(">IIBBBBB",8,8,8,0,0,0,0))+bloc(b"IDAT",zlib.compress((b"\0"+b"\xff"*8)*8))+bloc(b"IEND",b""))' > build/blanc.png
+build/decor "$PWD/build/blanc.png" & decor=$!; sleep 2
+trap '[ -z "$app" ] || kill $app 2>/dev/null || true; kill $decor 2>/dev/null || true' EXIT
+build/souris eloigner; lancer "$PWD/build/images"; sleep 5
+rm -f build/capsule.mov
+screencapture -x -v -V 4 build/capsule.mov & film=$!
+sleep 1.5; build/souris approcher; sleep 1; build/souris eloigner; wait $film || true
+if [ -s build/capsule.mov ]; then
+  build/film build/capsule.mov 70 || { [ $? -eq 2 ] && echo "::warning::Le film n'a pas pu être mesuré" || { echo "La capsule saute pendant son animation" >&2; exit 1; }; }
+else echo "::warning::macOS n'a pas filmé l'écran"; fi
