@@ -15,7 +15,7 @@ verifier() { # <étape> <taille attendue>
   [ "$vue" = "$2" ] || { echo "$1 : attendu $2, trouvé $vue" >&2; exit 1; }
   echo "$1 : $vue"
 }
-lancer() { build/Captures.app/Contents/MacOS/Captures -dossier "$1" -coin basDroite -autorisationExpliquee YES & app=$!; sleep 2.5; }
+lancer() { build/Captures.app/Contents/MacOS/Captures -dossier "$1" -coin basDroite -autorisationExpliquee YES "${@:2}" & app=$!; sleep 2.5; }
 
 build/souris eloigner
 lancer "$PWD/build/images"
@@ -49,3 +49,23 @@ sleep 1.5; build/souris approcher; sleep 1; build/souris eloigner; wait $film ||
 if [ -s build/capsule.mov ]; then
   build/film build/capsule.mov 70 || { [ $? -eq 2 ] && echo "::warning::Le film n'a pas pu être mesuré" || { echo "La capsule saute pendant son animation" >&2; exit 1; }; }
 else echo "::warning::macOS n'a pas filmé l'écran"; fi
+kill $app; wait $app 2>/dev/null || true
+
+# Dix fois plus lente : le bouton doit sortir de la capsule comme il y rentre, et non apparaître à sa place.
+# Les machines de GitHub réduisent les animations : « -essaiLenteur » les joue quand même.
+swiftc Tests/Rendu/trajet.swift -o build/trajet
+kill $decor 2>/dev/null || true; build/decor "$PWD/build/images/1.png" & decor=$!
+build/souris eloigner; lancer "$PWD/build/images" -essaiLenteur 10; sleep 10
+read -r x y < <(osascript -l JavaScript -e 'ObjC.import("AppKit"); const z = $.NSScreen.mainScreen.visibleFrame, e = $.NSScreen.mainScreen.frame; `${z.origin.x + z.size.width - 260} ${e.size.height - z.origin.y - 110}`')
+photo() { screencapture -x -R "$x,$y,260,110" "$sortie/$1.png"; }
+photo capsule-repos
+manque=0
+sens() { # <nom> : photographie l'animation qui vient de partir, puis mesure le trajet
+  local rang debut=$SECONDS
+  for rang in $(seq -w 16); do photo "$1-$rang"; sleep 0.15; done
+  echo "$1 : 16 photos en $((SECONDS - debut)) secondes"
+  build/trajet "$sortie/capsule-repos.png" "$sortie/$1"-??.png || manque=1
+}
+build/souris approcher; sens ouverture; sleep 4
+build/souris eloigner; sens fermeture
+[ $manque = 0 ] || { echo "Le bouton de capture ne glisse pas hors de la capsule" >&2; exit 1; }

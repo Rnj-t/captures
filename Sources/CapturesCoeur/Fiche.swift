@@ -9,15 +9,18 @@ public struct Fiche: Identifiable, Equatable, Sendable {
     /// Taille en pixels, nulle si l'image est illisible.
     public let pixels: CGSize
     public var epinglee: Bool
+    /// Reçue par AirDrop.
+    public let recue: Bool
     public var id: URL { url }
     public var nom: String { url.deletingPathExtension().lastPathComponent }
 
-    public init(url: URL, date: Date, modifiee: Date? = nil, pixels: CGSize, epinglee: Bool) {
+    public init(url: URL, date: Date, modifiee: Date? = nil, pixels: CGSize, epinglee: Bool, recue: Bool = false) {
         self.url = url
         self.date = date
         self.modifiee = modifiee ?? date
         self.pixels = pixels
         self.epinglee = epinglee
+        self.recue = recue
     }
 
     /// Toutes les images du dossier, de la plus récente à la plus ancienne.
@@ -28,7 +31,7 @@ public struct Fiche: Identifiable, Equatable, Sendable {
             return Fiche(
                 url: image.url, date: image.date, modifiee: image.modifiee,
                 pixels: connue ?? Vignette.pixels(image.url) ?? .zero,
-                epinglee: Epingle.lire(image.url)
+                epinglee: Epingle.lire(image.url), recue: AirDrop.rangee(image.url) != nil
             )
         }
     }

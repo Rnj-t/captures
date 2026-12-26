@@ -11,7 +11,7 @@ noter() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) mise à jour : $1" >> "$journal";
 tourne() { ps -axww -o command= | programme="$app/Contents/MacOS/Captures" awk 'index($0, ENVIRON["programme"]) == 1 { vu = 1 } END { exit !vu }'; }
 # « -g » : sans passer devant l'app utilisée à ce moment.
 ouvrir() { open -g "$app"; }
-# Ne plus proposer cette version : sinon l'app se fermerait toutes les six heures pour rien.
+# Ne plus proposer cette version, qui ne démarre pas. Une copie ratée, elle, peut être réessayée.
 refuser() { echo "$numero" > "$dossier/refusee"; noter "$1"; }
 
 # macOS peut lancer une ancienne copie rangée ici. La remplacer viderait ce dossier, donc supprimerait l'app en cours.
@@ -24,7 +24,7 @@ if kill -0 "$pid" 2>/dev/null; then noter "l'app ne s'est pas fermée, rien n'a 
 rm -rf "$attente"
 if ! ditto "$nouvelle" "$attente"; then
   rm -rf "$attente"
-  refuser "la version $numero n'a pas pu être copiée, rien n'a changé"
+  noter "la version $numero n'a pas pu être copiée, rien n'a changé"
   ouvrir
   exit 1
 fi
@@ -34,7 +34,7 @@ mkdir -p "$precedente"
 # Sans « .app » : ni Spotlight ni macOS ne doivent pouvoir lancer cette copie.
 if ! mv "$app" "$precedente/Captures"; then
   rm -rf "$attente"
-  refuser "macOS a refusé de déplacer l'app, rien n'a changé"
+  noter "macOS a refusé de déplacer l'app, rien n'a changé"
   ouvrir
   exit 1
 fi

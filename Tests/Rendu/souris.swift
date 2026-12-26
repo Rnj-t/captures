@@ -175,7 +175,7 @@ case "fenetre": // Numéro de la grande fenêtre de l'app donnée, pour la photo
         $0[kCGWindowOwnerPID as String] as? Int == Int(options[2]) && $0[kCGWindowLayer as String] as? Int == 0
     })?[kCGWindowNumber as String] as? Int else { print("Pas de fenêtre"); exit(1) }
     print(numero); exit(0)
-case "nommer": // Clique sur l'élément dont le nom commence par ce texte, comme le ferait VoiceOver.
+case "nommer": // Clique sur l'élément dont le nom commence par ce texte, comme le ferait VoiceOver. Avec « = » devant : le nom exact.
     func lire(_ element: AXUIElement, _ attribut: String) -> CFTypeRef? {
         var valeur: CFTypeRef?
         return AXUIElementCopyAttributeValue(element, attribut as CFString, &valeur) == .success ? valeur : nil
@@ -190,7 +190,8 @@ case "nommer": // Clique sur l'élément dont le nom commence par ce texte, comm
         }
         if [kAXButtonRole, kAXCheckBoxRole, kAXRadioButtonRole, "AXSwitch", "AXLink"].contains(role) {
             noms.append("\(role) \(textes)")
-            if textes.contains(where: { $0.hasPrefix(options[3]) }) { return element }
+            let exact = options[3].hasPrefix("="), voulu = String(options[3].dropFirst(exact ? 1 : 0))
+            if textes.contains(where: { exact ? $0 == voulu : $0.hasPrefix(voulu) }) { return element }
         }
         for enfant in lire(element, kAXChildrenAttribute) as? [AXUIElement] ?? [] {
             if let trouve = chercher(enfant) { return trouve }
@@ -223,7 +224,7 @@ case "etat": // Champs et boutons visibles de l'app, pour comprendre un échec.
     }
     func decrire(_ element: AXUIElement) {
         let role = lire(element, kAXRoleAttribute) as? String ?? ""
-        if [kAXTextFieldRole, kAXButtonRole, kAXStaticTextRole, kAXWindowRole, kAXImageRole].contains(role) {
+        if [kAXTextFieldRole, kAXButtonRole, kAXStaticTextRole, kAXWindowRole, kAXImageRole, "AXHeading"].contains(role) {
             let textes = [kAXDescriptionAttribute, kAXTitleAttribute, kAXValueAttribute].compactMap { lire(element, $0) as? String }
             print("  \(role) \(textes) clavier=\(lire(element, kAXFocusedAttribute) as? Bool ?? false)")
         }

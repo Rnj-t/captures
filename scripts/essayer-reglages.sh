@@ -57,7 +57,13 @@ dossier="$(mktemp -d)/Captures"
 build/Captures.app/Contents/MacOS/Captures -dossier "$dossier" -coin basDroite -autorisationExpliquee YES & app=$!
 sleep 3; printf vide | pbcopy
 build/souris k; sleep 1; screencapture -x "$sortie/reglages-visee.png"; build/souris zone 100 120 320 240
-for _ in $(seq 20); do [ -d "$dossier" ] && break; sleep 0.5; done; sleep 1.5
+for _ in $(seq 10); do [ -d "$dossier" ] && break; sleep 0.5; done
+# La machine perd parfois une partie du glisser simulé : la visée reste alors ouverte, et la zone est retracée.
+if [ ! -d "$dossier" ] && build/souris etat "$app" | grep -q "Tracez une zone"; then
+  echo "::warning::Glisser simulé incomplet, zone retracée"; build/souris zone 100 120 320 240
+  for _ in $(seq 10); do [ -d "$dossier" ] && break; sleep 0.5; done
+fi
+sleep 1.5
 screencapture -x "$sortie/reglages-carte.png"
 [ "$(find "$dossier" -name '*.png' | wc -l | tr -d ' ')" = 1 ] || { build/souris etat "$app"; build/souris taille "$app"; tail -5 "$HOME/Library/Logs/Captures.log" || true; false; } || echouer "⌃⌥K n'a rien capturé après le redémarrage"
 osascript -e 'clipboard info' | grep -q PNGf || echouer "Copie automatique : presse-papiers sans image"

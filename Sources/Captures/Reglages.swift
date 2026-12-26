@@ -145,6 +145,16 @@ final class ReglagesControleur: NSObject, NSWindowDelegate {
         fenetre?.makeKeyAndOrderFront(nil)
     }
 
+    /// Ouvre les réglages, puis la feuille de mise à jour par-dessus.
+    func ouvrir(_ feuille: MiseAJour.Feuille) {
+        ouvrir()
+        guard fenetre?.attachedSheet == nil else { return }
+        Task { miseAJour.ouvrirFeuille(feuille) }
+    }
+
+    /// Une feuille ouverte empêche d'habitude l'app de se fermer.
+    func laisserQuitter() { fenetre?.attachedSheet?.preventsApplicationTerminationWhenModal = false }
+
     /// L'accord a pu être donné entre-temps dans Réglages Système.
     func windowDidBecomeKey(_ notification: Notification) {
         connexion.relire()
@@ -157,6 +167,7 @@ final class ReglagesControleur: NSObject, NSWindowDelegate {
     /// Fermée, la fenêtre n'occupe plus de mémoire.
     func windowWillClose(_ notification: Notification) {
         ecoute.arreter()
+        miseAJour.feuille = nil
         fenetre = nil
     }
 
@@ -309,6 +320,7 @@ private struct ReglagesVue: View {
                         Text(preferences.teinte.nom)
                     }
                 }
+                Section { ligneMiseAJour }
             }
             .formStyle(.grouped)
             .scrollDisabled(true)
@@ -320,29 +332,31 @@ private struct ReglagesVue: View {
                 Button("Quitter Captures") { NSApplication.shared.terminate(nil) }
             }
             .padding(.horizontal, 20)
-            .padding(.bottom, 14)
-
-            Divider().padding(.horizontal, 20)
-            miseAJourDiscrete
+            .padding(.bottom, 20)
         }
         .frame(width: 460)
+        .sheet(item: Bindable(miseAJour).feuille) { MiseAJourVue(miseAJour: miseAJour, feuille: $0) }
     }
 
     /// L'état ne se clique pas ; le bouton dit toujours ce qu'il fait.
-    private var miseAJourDiscrete: some View {
-        VStack(spacing: 2) {
-            HStack(spacing: 10) {
-                Text("Version \(miseAJour.situation)").foregroundStyle(.secondary)
-                if miseAJour.possible {
-                    Button(miseAJour.commande) { miseAJour.chercher() }
-                        .buttonStyle(.link)
-                        .disabled(miseAJour.etat == .recherche)
+    private var ligneMiseAJour: some View {
+        LabeledContent {
+            if miseAJour.possible {
+                let commande = miseAJour.commande
+                Group {
+                    if miseAJour.enAvant {
+                        Button(commande.texte) { miseAJour.agir() }.buttonStyle(.borderedProminent)
+                    } else {
+                        Button(commande.texte) { miseAJour.agir() }
+                    }
                 }
+                .disabled(miseAJour.etat == .recherche)
+                .accessibilityLabel(commande.lu)
             }
-            if let echec = miseAJour.echec { Text(echec).foregroundStyle(.secondary) }
+        } label: {
+            Text("Mise à jour")
+            Text(miseAJour.situation)
         }
-        .font(.system(size: 12))
-        .padding(.vertical, 12)
     }
 }
 

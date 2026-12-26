@@ -15,7 +15,7 @@ final class CapsuleControleur {
     private var options: OptionsControleur!
     private let autorisation: Autorisation
     private let textes = Textes()
-    /// Faux tant qu'un redémarrage gênerait : plateau, aperçu, carte ou message ouvert, ou capsule en déplacement.
+    /// Faux tant qu'un message gênerait : plateau, aperçu, carte ou message ouvert, ou capsule en déplacement.
     var estAuRepos: Bool {
         !plateau.estOuvert && !apercu.estOuvert && depart == nil && !arrivee.estOuverte && !message.estOuvert && !options.estOuvert
     }
@@ -63,7 +63,7 @@ final class CapsuleControleur {
         ))
         let termine: () -> Void = { [weak self] in
             self?.attendre()
-            self?.miseAJour.installerSiPossible()
+            self?.miseAJour.annoncerSiPossible()
         }
         message = MessageControleur(
             cadre: { [weak self] taille in self?.cadreMessage(taille) ?? .zero }, termine: termine
@@ -85,6 +85,7 @@ final class CapsuleControleur {
         plateau = PlateauControleur(
             modele: modele,
             textes: textes,
+            miseAJour: miseAJour,
             cadres: { [weak self] in
                 guard let self else { return (.zero, .zero) }
                 return (cadrePlateau, cadrePlateau.union(cadreCapsule))
@@ -120,7 +121,7 @@ final class CapsuleControleur {
         modele.transition = { [weak self] changement in
             guard let self else { return changement() }
             // Une capture arrive ou disparaît : la capsule se montre en entier.
-            changer(duree: 0.42) {
+            changer {
                 changement()
                 self.modele.reduite = false
             }
@@ -132,6 +133,10 @@ final class CapsuleControleur {
     // MARK: Repos
 
     private static let delaiRepos = Duration.seconds(4)
+    /// Ralentit l'animation pour un essai, et la joue même si le Mac demande de réduire les animations.
+    private static let lenteur = UserDefaults.standard.double(forKey: "essaiLenteur")
+    /// La même dans les deux sens : l'ouverture est l'inverse de la fermeture.
+    private static let dureeRepos = 0.42 * max(1, lenteur)
 
     private var sourisDessus: Bool { cadreCapsule.contains(NSEvent.mouseLocation) }
 
@@ -151,11 +156,11 @@ final class CapsuleControleur {
         guard !modele.reduite, estAuRepos, !menuOuvert,
               !NSWorkspace.shared.isVoiceOverEnabled else { return }
         guard !sourisDessus, !occupe() else { return attendre() }
-        changer(duree: 0.42) { self.modele.reduite = true }
+        changer { self.modele.reduite = true }
     }
 
     private func reveiller() {
-        if modele.reduite { changer(duree: 0.25) { self.modele.reduite = false } }
+        if modele.reduite { changer { self.modele.reduite = false } }
         attendre()
     }
 
@@ -195,6 +200,7 @@ final class CapsuleControleur {
             suivi = nil
             attendre()
             seReposer()
+            miseAJour.annoncerSiPossible() // Les options ouvertes la retenaient.
         }
     }
 
@@ -247,18 +253,18 @@ final class CapsuleControleur {
 
     /// Change de gabarit : la fenêtre prend d'abord toute la place, le verre s'anime dedans, ancré à son coin,
     /// puis elle se resserre pour laisser passer les clics autour.
-    private func changer(duree: Double, _ changement: @MainActor () -> Void) {
+    private func changer(_ changement: @MainActor () -> Void) {
         finition?.cancel()
         guard depart == nil else { return changement() } // Rangée à la fin du déplacement.
-        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+        guard Self.lenteur > 0 || !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
             changement()
             return ranger(anime: false)
         }
         deplacer(capsule, vers: cadre(Gabarit.entier.taille), anime: false)
-        withAnimation(.snappy(duration: duree)) { changement() }
+        withAnimation(.snappy(duration: Self.dureeRepos)) { changement() }
         message.replacer(anime: true) // La capsule change de largeur : le message la suit.
         finition = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(duree + 0.25))
+            try? await Task.sleep(for: .seconds(Self.dureeRepos + 0.25))
             guard !Task.isCancelled, let self, depart == nil else { return }
             ranger(anime: false)
         }
@@ -325,7 +331,7 @@ final class CapsuleControleur {
         withAnimation(Passage.sansMouvement ? nil : .snappy(duration: 0.32)) { modele.coin = coin }
         ranger(anime: true)
         attendre()
-        miseAJour.installerSiPossible()
+        miseAJour.annoncerSiPossible()
     }
 
     /// Fait disparaître toute l'interface, avant la désinstallation.
@@ -364,9 +370,13 @@ final class CapsuleControleur {
     func fermerCarte() { arrivee.fermer() }
 
     func dire(_ texte: String, annuler: (() -> Void)? = nil) {
+        dire(texte, action: annuler.map { ActionMessage(nom: "Annuler", faire: $0) })
+    }
+
+    func dire(_ texte: String, action: ActionMessage?) {
         options.fermer()
         reveiller()
-        message.dire(texte, annuler: annuler)
+        message.dire(texte, action: action)
         // Pendant l'aperçu, la capsule reste sous le voile.
         if !apercu.estOuvert { capsule.orderFrontRegardless() }
     }

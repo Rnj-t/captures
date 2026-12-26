@@ -24,6 +24,25 @@ struct VersionPublieeTests {
         #expect(!version.estUtile(actuelle: 56, refusee: 57))
     }
 
+    @Test func nouveautesEtTaille() throws {
+        let note = "- Ouverture plus douce\\r\\n-  Repère AirDrop \\n\\nPour installer : voir - la page\\n- "
+        let donnees = Data("""
+        {"tag_name":"v0.1.0-57","body":"\(note)","assets":[{"name":"Captures.zip","size":3355547,
+        "browser_download_url":"https://github.com/a.zip","digest":"sha256:\(String(repeating: "ab", count: 32))"}]}
+        """.utf8)
+        let version = try #require(VersionPubliee(reponse: donnees))
+        #expect(version.nouveautes == ["Ouverture plus douce", "Repère AirDrop"])
+        #expect(version.taille == 3_355_547)
+        #expect(version.nom == "0.1.0 (57)")
+        #expect(try #require(VersionPubliee(reponse: reponse())).nouveautes.isEmpty)
+    }
+
+    @Test func fichierLocalPourLesEssaisSeulement() {
+        let donnees = reponse(adresse: "file:///tmp/Captures.zip")
+        #expect(VersionPubliee(reponse: donnees) == nil)
+        #expect(VersionPubliee(reponse: donnees, locale: true) != nil)
+    }
+
     @Test func reponsesDeGitHub() throws {
         let version = try #require(VersionPubliee(reponse: reponse()))
         #expect(ReponseGitHub(code: 200, donnees: reponse()) == .version(version))

@@ -54,11 +54,21 @@ final class Delegue: NSObject, NSApplicationDelegate {
             reglages: { [weak self] in self?.reglages.ouvrir() },
             occupe: { [weak self] in self?.capture.estAuRepos == false }
         )
-        miseAJour.peutRedemarrer = { [weak self] in
+        miseAJour.peutAnnoncer = { [weak self] in
             guard let self else { return false }
-            return capsule?.estAuRepos == true && !explication.estOuvert && !activation.estOuvert && !reception.enCours && !premierLancement.estOuvert && capture.estAuRepos
-                && !modele.enDeplacement && !reglages.estOccupe && !desinstallation.estOuverte
+            return capsule?.estAuRepos == true && !explication.estOuvert && !activation.estOuvert && !premierLancement.estOuvert
+                && capture.estAuRepos && !reglages.estOccupe && !desinstallation.estOuverte
         }
+        miseAJour.peutRelancer = { [weak self] in
+            guard let self else { return false }
+            return capture.estAuRepos && !reception.enCours && !modele.enDeplacement && !desinstallation.estOuverte
+        }
+        miseAJour.annoncer = { [weak self] annonce in
+            self?.capsule?.dire(annonce.texte, action: ActionMessage(nom: annonce.bouton, duree: .seconds(10)) {
+                self?.reglages.ouvrir(annonce.feuille)
+            })
+        }
+        miseAJour.avantRelance = { [weak self] in self?.reglages.laisserQuitter() }
         raccourci.activer()
         modele.avantChangement = { [weak self] in
             self?.capsule?.fermerPlateau()

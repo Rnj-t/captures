@@ -9,22 +9,32 @@ public struct VersionPubliee: Equatable, Sendable {
     public let fichier: URL
     /// Empreinte SHA-256 du fichier, en hexadécimal.
     public let empreinte: String
+    /// Taille du fichier, en octets.
+    public let taille: Int64?
+    /// Lignes « - … » de la note de version, montrées avant la mise à jour.
+    public let nouveautes: [String]
+
+    /// Nom montré à l'utilisateur, par exemple « 0.1.0 (57) ».
+    public var nom: String { "\(version) (\(numero))" }
 
     private struct Reponse: Decodable {
         struct Fichier: Decodable {
             let name: String
             let browser_download_url: URL
             let digest: String?
+            let size: Int64?
         }
         let tag_name: String
+        let body: String?
         let assets: [Fichier]
     }
 
     /// `nil` si la réponse ne décrit pas une version de l'app : nom inattendu, fichier ou empreinte absents.
-    public init?(reponse: Data) {
+    /// `locale` : accepte aussi un fichier de ce Mac, pour les essais.
+    public init?(reponse: Data, locale: Bool = false) {
         guard let reponse = try? JSONDecoder().decode(Reponse.self, from: reponse),
               let zip = reponse.assets.first(where: { $0.name == "Captures.zip" }),
-              zip.browser_download_url.scheme == "https",
+              zip.browser_download_url.scheme == "https" || (locale && zip.browser_download_url.isFileURL),
               let digest = zip.digest, digest.hasPrefix("sha256:"), digest.count == 71
         else { return nil }
         // « v0.1.0-57 » : version 0.1.0, construction 57.
@@ -36,6 +46,11 @@ public struct VersionPubliee: Equatable, Sendable {
         self.numero = numero
         fichier = zip.browser_download_url
         empreinte = String(digest.dropFirst(7)).lowercased()
+        taille = zip.size
+        nouveautes = (reponse.body ?? "").split(whereSeparator: \.isNewline)
+            .filter { $0.hasPrefix("- ") }
+            .map { $0.dropFirst(2).trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
     }
 
     /// `refusee` : construction qui n'a pas démarré sur ce Mac, à ne pas réessayer.
@@ -50,10 +65,10 @@ public enum ReponseGitHub: Equatable, Sendable {
     case version(VersionPubliee)
     case echec(String)
 
-    public init(code: Int, donnees: Data) {
+    public init(code: Int, donnees: Data, locale: Bool = false) {
         switch code {
         case 200:
-            self = VersionPubliee(reponse: donnees).map(Self.version) ?? .echec("Version publiée illisible")
+            self = VersionPubliee(reponse: donnees, locale: locale).map(Self.version) ?? .echec("Version publiée illisible")
         case 404:
             self = .aucuneVersion
         case 403, 429:

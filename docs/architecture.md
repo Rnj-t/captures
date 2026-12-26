@@ -69,7 +69,10 @@ La méthode vient de [Presse-papiers](https://github.com/Rnj-t/presse-papiers-ma
 1. Chaque envoi sur une branche est testé, construit et essayé sur une machine macOS de GitHub.
 2. Chaque envoi sur `main` publie en plus une version numérotée, comme `v0.1.0-57`, avec `Captures.dmg` pour installer et `Captures.zip` pour les mises à jour.
 3. L'app installée cherche une nouvelle version environ toutes les six heures. macOS choisit le moment, sans minuteur dans l'app.
-4. Elle vérifie l'empreinte et la signature du fichier, se ferme, est remplacée, puis se relance. Si la nouvelle version ne démarre pas, l'ancienne est remise en place.
+4. Elle la propose avec ses nouveautés, lues dans la note de version. Au clic, elle télécharge le fichier, puis vérifie son empreinte et sa signature.
+5. À un second clic, elle se ferme, est remplacée, puis se relance et confirme. Si la nouvelle version ne démarre pas, l'ancienne est remise en place et l'app le dit.
+
+Les nouveautés s'écrivent dans `docs/nouveautes.md` avant chaque publication. Un changement de ce seul fichier ne publie rien.
 
 Pour publier, il faut une seule fois lancer `scripts/creer-certificat.sh` sur un Mac, puis coller le résultat dans le secret `CERTIFICAT` de l'environnement GitHub « publication », réservé à `main`. Sans ce secret, rien n'est publié.
 

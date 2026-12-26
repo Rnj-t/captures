@@ -238,7 +238,11 @@ private struct ApercuVue: View {
             HStack(spacing: 2) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(vue.fiche.nom).font(.system(size: 15, weight: .semibold)).lineLimit(1).truncationMode(.middle)
-                    Text(jourEtHeure(vue.fiche.date)).font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(1)
+                    HStack(spacing: 5) {
+                        if vue.fiche.recue { IconeAirDrop(cote: 14) }
+                        Text(jourEtHeure(vue.fiche.date)).font(.system(size: 13)).foregroundStyle(.secondary).lineLimit(1)
+                            .accessibilityLabel(jourEtHeure(vue.fiche.date) + (vue.fiche.recue ? ", reçue par AirDrop" : ""))
+                    }
                 }
                 .padding(.leading, 6)
                 .accessibilityElement(children: .combine)

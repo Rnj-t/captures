@@ -27,6 +27,7 @@ Décisions prises le 25 décembre 2026.
 | AirDrop | Les images reçues de l'iPhone rejoignent les captures, une fois la réception activée, au premier lancement ou dans les réglages | MAC-15, MAC-16 |
 | AirDrop, images concernées | Seulement celles reçues après l'activation. Une image remise dans Téléchargements n'est pas reprise | MAC-16 |
 | AirDrop, date | Une photo se range à sa date d'arrivée, et non à celle de la prise de vue | MAC-16 |
+| AirDrop, repère | L’icône d’AirDrop fournie par macOS, sans cercle autour, en haut à gauche de chaque image reçue dans le plateau, et devant la date dans l’aperçu | MAC-16 |
 | AirDrop, plateau ou aperçu ouvert | Un message avec « Annuler » remplace la carte | MAC-16 |
 | Photos HEIC | Original conservé, copie en JPEG | MAC-16 |
 | Apparence | Auto (suit le Mac), Clair ou Sombre | MAC-18 |
@@ -45,7 +46,9 @@ Décisions prises le 25 décembre 2026.
 | Clavier et plateau | Le plateau ne prend le clavier qu’au clic dans le champ de recherche. Échap efface la recherche, puis ferme le plateau | MAC-11 |
 | Copier plusieurs captures | Comme fichiers ; une seule est copiée comme image | MAC-8, MAC-9 |
 | Réglages | Une fenêtre macOS à part, sans verre, ouverte par un clic droit sur la capsule, et non dans le plateau. Le menu se limite à « Réglages » et « Quitter Captures » | MAC-17, MAC-24 |
-| Mise à jour | Discrète, en bas de la fenêtre des réglages. L’état, comme « à jour », ne se clique pas ; le bouton dit toujours ce qu’il fait | MAC-17, MAC-25 |
+| Mise à jour | Rien ne se télécharge ni ne se relance sans un clic. Le parcours montre les nouveautés, les étapes, propose la relance, puis confirme. Il s’ouvre par un bouton dans les réglages, dont le nom dit toujours ce qu’il fait | MAC-17, MAC-25 |
+| Annonce d’une mise à jour | Une seule fois par version, près de la capsule, pendant 10 secondes ; retenue sous le pointeur, puis 3 secondes après son départ. Ensuite, un point bleu reste sur le bouton des réglages | MAC-25 |
+| Mise à jour en échec | L’app dit ce qui a échoué et propose de réessayer. Si la nouvelle version ne démarre pas, l’ancienne revient et l’app le dit | MAC-25 |
 | Quitter | Clic droit sur la capsule, ou depuis les réglages | MAC-24 |
 | Glisser une sélection | Glisser une capture cochée emporte toute la sélection ; une capture non cochée part seule. Échap annule le glisser et garde la sélection | MAC-9 |
 | Désinstallation | Complète, vérifiée élément par élément | MAC-21, MAC-22 |
@@ -54,6 +57,7 @@ Décisions prises le 25 décembre 2026.
 | Désinstallation incomplète | Un élément qui n’a pas pu être supprimé est marqué d’une croix ; si c’est l’application, l’app demande de la mettre soi-même à la corbeille | MAC-21 |
 | Désinstalleur séparé | Fourni dans l’image disque. Il nettoie ce qui reste quand l’app a été jetée directement à la corbeille, sans rien installer | MAC-22 |
 | Désinstalleur séparé, app encore installée | Il ne supprime rien et renvoie vers les réglages de l’app | MAC-22 |
+| Capsule, ouverture | L’inverse exact de la fermeture, même durée (0,42 s) : le bouton de capture sort de la capsule comme une goutte | MAC-19 |
 | Repère rouge d’autorisation | Reste visible sur la capsule réduite, puis passe sur le bouton de capture au réveil | MAC-28 |
 | Signature | Locale, sans compte Apple Developer payant | MAC-20 |
 | Fenêtre d’installation | Celle du Finder, avec un fond dessiné : une seule taille d’icône, sans verre. Elle explique comment autoriser la première ouverture | MAC-20 |
