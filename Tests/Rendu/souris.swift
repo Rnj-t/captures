@@ -180,8 +180,8 @@ case "nommer": // Clique sur l'élément dont le nom commence par ce texte, comm
         var valeur: CFTypeRef?
         return AXUIElementCopyAttributeValue(element, attribut as CFString, &valeur) == .success ? valeur : nil
     }
-    var noms: [String] = []
-    func chercher(_ element: AXUIElement) -> AXUIElement? {
+    var noms: [String] = [], zoneDefilante: AXUIElement?
+    func chercher(_ element: AXUIElement, dans defilante: AXUIElement? = nil) -> AXUIElement? {
         let role = lire(element, kAXRoleAttribute) as? String ?? ""
         var textes = [kAXDescriptionAttribute, kAXTitleAttribute, "AXAttributedDescription"].compactMap { lire(element, $0) as? String }
         // Dans un formulaire, le nom peut être un texte voisin, relié à la case.
@@ -191,10 +191,10 @@ case "nommer": // Clique sur l'élément dont le nom commence par ce texte, comm
         if [kAXButtonRole, kAXCheckBoxRole, kAXRadioButtonRole, "AXSwitch", "AXLink"].contains(role) {
             noms.append("\(role) \(textes)")
             let exact = options[3].hasPrefix("="), voulu = String(options[3].dropFirst(exact ? 1 : 0))
-            if textes.contains(where: { exact ? $0 == voulu : $0.hasPrefix(voulu) }) { return element }
+            if textes.contains(where: { exact ? $0 == voulu : $0.hasPrefix(voulu) }) { zoneDefilante = defilante; return element }
         }
         for enfant in lire(element, kAXChildrenAttribute) as? [AXUIElement] ?? [] {
-            if let trouve = chercher(enfant) { return trouve }
+            if let trouve = chercher(enfant, dans: role == kAXScrollAreaRole ? element : defilante) { return trouve }
         }
         return nil
     }
@@ -204,10 +204,25 @@ case "nommer": // Clique sur l'élément dont le nom commence par ce texte, comm
         let code = AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &fenetres).rawValue
         print("« \(options[3]) » absent. Présents : \(noms). Accessibilité : code \(code), \((fenetres as? [AXUIElement])?.count ?? -1) fenêtres"); exit(1)
     }
-    var origine = CGPoint.zero, taille = CGSize.zero
-    AXValueGetValue(position as! AXValue, .cgPoint, &origine)
-    AXValueGetValue(mesure as! AXValue, .cgSize, &taille)
-    cliquer(CGPoint(x: origine.x + taille.width / 2, y: origine.y + taille.height / 2)); exit(0)
+    func cadre(_ position: CFTypeRef, _ mesure: CFTypeRef) -> CGRect {
+        var origine = CGPoint.zero, taille = CGSize.zero
+        AXValueGetValue(position as! AXValue, .cgPoint, &origine)
+        AXValueGetValue(mesure as! AXValue, .cgSize, &taille)
+        return CGRect(origin: origine, size: taille)
+    }
+    var cible = cadre(position, mesure)
+    // Hors de la partie visible d'une zone qui défile : la molette l'amène, comme le ferait une personne.
+    if let zoneDefilante, let p = lire(zoneDefilante, kAXPositionAttribute), let t = lire(zoneDefilante, kAXSizeAttribute) {
+        let visible = cadre(p, t)
+        for _ in 0..<20 where cible.midY < visible.minY + 8 || cible.midY > visible.maxY - 8 {
+            envoyer(.mouseMoved, CGPoint(x: visible.midX, y: visible.midY)); usleep(50_000)
+            let pas: Int32 = cible.midY > visible.midY ? -40 : 40
+            CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: pas, wheel2: 0, wheel3: 0)?.post(tap: .cghidEventTap)
+            usleep(200_000)
+            if let position = lire(element, kAXPositionAttribute), let mesure = lire(element, kAXSizeAttribute) { cible = cadre(position, mesure) }
+        }
+    }
+    cliquer(CGPoint(x: cible.midX, y: cible.midY)); exit(0)
 case "k": // ⌘K, refusé, ou ⌃⌥K.
     taper(40, options.last == "seul" ? .maskCommand : [.maskControl, .maskAlternate]); exit(0)
 case "fermer": taper(13, .maskCommand); exit(0)

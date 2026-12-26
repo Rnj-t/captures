@@ -104,6 +104,7 @@ final class ReglagesControleur: NSObject, NSWindowDelegate {
     private let reception: Reception
     private let montrerDeploiement: () -> Void
     private let desinstaller: () -> Void
+    private let place = PlaceReglages()
     private(set) var fenetre: NSWindow?
     /// Vrai quand un redémarrage ferait perdre un choix en cours.
     var estOccupe: Bool { ecoute.active || fenetre?.attachedSheet != nil }
@@ -123,7 +124,8 @@ final class ReglagesControleur: NSObject, NSWindowDelegate {
     func ouvrir() {
         connexion.relire()
         if fenetre == nil {
-            let nouvelle = FenetreReglages(contentViewController: NSHostingController(rootView: ReglagesVue(
+            let contenu = NSHostingController(rootView: ReglagesVue(
+                place: place,
                 modele: modele, miseAJour: miseAJour, connexion: connexion, ecoute: ecoute, reception: reception,
                 changerDossier: { [weak self] in self?.changerDossier() },
                 montrerDeploiement: montrerDeploiement,
@@ -132,18 +134,41 @@ final class ReglagesControleur: NSObject, NSWindowDelegate {
                     fenetre?.close()
                     self.desinstaller()
                 }
-            )))
+            ))
+            let nouvelle = FenetreReglages(contentViewController: contenu)
             nouvelle.title = "Réglages de Captures"
             nouvelle.styleMask = [.titled, .closable]
             nouvelle.isReleasedWhenClosed = false
             nouvelle.collectionBehavior = [.moveToActiveSpace]
             nouvelle.delegate = self
-            nouvelle.center()
             fenetre = nouvelle
+            mesurer()
+            nouvelle.setContentSize(contenu.sizeThatFits(in: CGSize(width: 460, height: CGFloat.greatestFiniteMagnitude)))
+            nouvelle.center()
         }
+        mesurer()
+        contenir()
         NSApplication.shared.activate()
         fenetre?.makeKeyAndOrderFront(nil)
     }
+
+    /// Hauteur que le contenu peut prendre entre la barre des menus et le Dock.
+    private func mesurer() {
+        guard let fenetre, let ecran = fenetre.screen ?? NSScreen.main else { return }
+        let titre = fenetre.frame.height - fenetre.contentRect(forFrameRect: fenetre.frame).height
+        let hauteur = ecran.visibleFrame.height - titre
+        if place.hauteur != hauteur { place.hauteur = hauteur }
+    }
+
+    /// Remonte la fenêtre si son bas passe sous le Dock.
+    private func contenir() {
+        guard let fenetre, let visible = (fenetre.screen ?? NSScreen.main)?.visibleFrame, fenetre.frame.minY < visible.minY else { return }
+        fenetre.setFrameOrigin(NSPoint(x: fenetre.frame.minX, y: min(visible.minY, visible.maxY - fenetre.frame.height)))
+    }
+
+    func windowDidChangeScreen(_ notification: Notification) { mesurer() }
+    /// Seul le contenu change la taille : un message ajoute une ligne, par exemple.
+    func windowDidResize(_ notification: Notification) { contenir() }
 
     /// Ouvre les réglages, puis la feuille de mise à jour par-dessus.
     func ouvrir(_ feuille: MiseAJour.Feuille) {
@@ -229,7 +254,31 @@ private final class FenetreReglages: NSWindow {
     }
 }
 
+@MainActor
+@Observable
+private final class PlaceReglages {
+    var hauteur = CGFloat.greatestFiniteMagnitude
+}
+
+/// Donne au formulaire la hauteur de son contenu, sans dépasser une limite. Au-delà, il défile.
+private struct HauteurLimitee: Layout {
+    let limite: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let contenu = subviews.first else { return .zero }
+        let entiere = contenu.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        return CGSize(width: entiere.width, height: min(entiere.height, limite))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+}
+
 private struct ReglagesVue: View {
+    /// Rangée des boutons, toujours visible sous le formulaire.
+    private static let pied: CGFloat = 52
+    let place: PlaceReglages
     let modele: Modele
     let miseAJour: MiseAJour
     let connexion: Connexion
@@ -249,82 +298,7 @@ private struct ReglagesVue: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Form {
-                Section {
-                    LabeledContent {
-                        Button(ecoute.active ? "Touches…" : preferences.raccourci.texte) { ecoute.commencer() }
-                            .accessibilityLabel(ecoute.active
-                                ? "Appuyez sur le nouveau raccourci"
-                                : "Modifier le raccourci, actuellement \(preferences.raccourci.texte)")
-                    } label: {
-                        Text("Raccourci de capture")
-                        Text(ecoute.aide)
-                    }
-                    Toggle(isOn: $preferences.copieAutomatique) {
-                        Text("Copier automatiquement")
-                        Text(preferences.copieAutomatique
-                            ? "Chaque capture remplace le presse-papiers." : "Le presse-papiers n'est pas touché.")
-                    }
-                    .accessibilityLabel("Copier automatiquement")
-                    LabeledContent {
-                        Button("Modifier…", action: changerDossier)
-                            .disabled(modele.enDeplacement)
-                            .accessibilityLabel("Modifier le dossier des captures")
-                    } label: {
-                        Text("Dossier des captures")
-                        Text(modele.enDeplacement ? "Déplacement en cours…" : lieu)
-                    }
-                }
-                Section { ChoixDeploiement(preferences: preferences, montrer: montrerDeploiement) }
-                Section {
-                    Toggle("Ouvrir Captures à la connexion", isOn: Binding(
-                        get: { connexion.active }, set: { connexion.changer($0) }
-                    ))
-                    .accessibilityLabel("Ouvrir Captures à la connexion")
-                    if connexion.aApprouver {
-                        LabeledContent("macOS attend votre accord.") {
-                            Button("Ouvrir Réglages Système") { SMAppService.openSystemSettingsLoginItems() }
-                        }
-                    } else if connexion.echec {
-                        Text("macOS a refusé ce changement.").foregroundStyle(.secondary)
-                    }
-                    Toggle(isOn: Binding(
-                        get: { reception.active },
-                        set: { oui in if oui { Task { await reception.activer() } } else { reception.desactiver() } }
-                    )) {
-                        Text("Recevoir les images de l'iPhone")
-                        Text("Celles reçues par AirDrop rejoignent vos captures.")
-                    }
-                    .accessibilityLabel("Recevoir les images de l'iPhone")
-                    if reception.refusee {
-                        LabeledContent("macOS bloque l'accès à Téléchargements.") {
-                            Button("Ouvrir Réglages Système") { Reception.ouvrirReglagesSysteme() }
-                        }
-                    }
-                }
-                Section {
-                    Picker("Apparence", selection: $preferences.apparence) {
-                        ForEach(Apparence.allCases, id: \.self) { Text($0.nom) }
-                    }
-                    .pickerStyle(.segmented)
-                    LabeledContent {
-                        HStack(spacing: 0) {
-                            ForEach(Teinte.allCases, id: \.self) { teinte in
-                                PastilleTeinte(teinte: teinte, choisie: preferences.teinte == teinte) {
-                                    preferences.teinte = teinte
-                                }
-                            }
-                        }
-                    } label: {
-                        Text("Teinte du verre")
-                        Text(preferences.teinte.nom)
-                    }
-                }
-                Section { ligneMiseAJour }
-            }
-            .formStyle(.grouped)
-            .scrollDisabled(true)
-            .fixedSize(horizontal: false, vertical: true)
+            HauteurLimitee(limite: place.hauteur - Self.pied) { formulaire }
 
             HStack {
                 Spacer()
@@ -332,10 +306,88 @@ private struct ReglagesVue: View {
                 Button("Quitter Captures") { NSApplication.shared.terminate(nil) }
             }
             .padding(.horizontal, 20)
-            .padding(.bottom, 20)
+            .frame(height: Self.pied, alignment: .top)
         }
         .frame(width: 460)
         .sheet(item: Bindable(miseAJour).feuille) { MiseAJourVue(miseAJour: miseAJour, feuille: $0) }
+    }
+
+    private var formulaire: some View {
+        Form {
+            Section {
+                LabeledContent {
+                    Button(ecoute.active ? "Touches…" : preferences.raccourci.texte) { ecoute.commencer() }
+                        .accessibilityLabel(ecoute.active
+                            ? "Appuyez sur le nouveau raccourci"
+                            : "Modifier le raccourci, actuellement \(preferences.raccourci.texte)")
+                } label: {
+                    Text("Raccourci de capture")
+                    Text(ecoute.aide)
+                }
+                Toggle(isOn: $preferences.copieAutomatique) {
+                    Text("Copier automatiquement")
+                    Text(preferences.copieAutomatique
+                        ? "Chaque capture remplace le presse-papiers." : "Le presse-papiers n'est pas touché.")
+                }
+                .accessibilityLabel("Copier automatiquement")
+                LabeledContent {
+                    Button("Modifier…", action: changerDossier)
+                        .disabled(modele.enDeplacement)
+                        .accessibilityLabel("Modifier le dossier des captures")
+                } label: {
+                    Text("Dossier des captures")
+                    Text(modele.enDeplacement ? "Déplacement en cours…" : lieu)
+                }
+            }
+            Section { ChoixDeploiement(preferences: preferences, montrer: montrerDeploiement) }
+            Section {
+                Toggle("Ouvrir Captures à la connexion", isOn: Binding(
+                    get: { connexion.active }, set: { connexion.changer($0) }
+                ))
+                .accessibilityLabel("Ouvrir Captures à la connexion")
+                if connexion.aApprouver {
+                    LabeledContent("macOS attend votre accord.") {
+                        Button("Ouvrir Réglages Système") { SMAppService.openSystemSettingsLoginItems() }
+                    }
+                } else if connexion.echec {
+                    Text("macOS a refusé ce changement.").foregroundStyle(.secondary)
+                }
+                Toggle(isOn: Binding(
+                    get: { reception.active },
+                    set: { oui in if oui { Task { await reception.activer() } } else { reception.desactiver() } }
+                )) {
+                    Text("Recevoir les images de l'iPhone")
+                    Text("Celles reçues par AirDrop rejoignent vos captures.")
+                }
+                .accessibilityLabel("Recevoir les images de l'iPhone")
+                if reception.refusee {
+                    LabeledContent("macOS bloque l'accès à Téléchargements.") {
+                        Button("Ouvrir Réglages Système") { Reception.ouvrirReglagesSysteme() }
+                    }
+                }
+            }
+            Section {
+                Picker("Apparence", selection: $preferences.apparence) {
+                    ForEach(Apparence.allCases, id: \.self) { Text($0.nom) }
+                }
+                .pickerStyle(.segmented)
+                LabeledContent {
+                    HStack(spacing: 0) {
+                        ForEach(Teinte.allCases, id: \.self) { teinte in
+                            PastilleTeinte(teinte: teinte, choisie: preferences.teinte == teinte) {
+                                preferences.teinte = teinte
+                            }
+                        }
+                    }
+                } label: {
+                    Text("Teinte du verre")
+                    Text(preferences.teinte.nom)
+                }
+            }
+            Section { ligneMiseAJour }
+        }
+        .formStyle(.grouped)
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     /// L'état ne se clique pas ; le bouton dit toujours ce qu'il fait.

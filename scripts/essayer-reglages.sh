@@ -16,6 +16,11 @@ build/souris menu "$app" "$sortie/menu.png"; sleep 1.5
 screencapture -x "$sortie/reglages.png"
 ouverte || { echo "Réglages absents : $(build/souris taille "$app" | tr '\n' ' ')" >&2; exit 1; }
 echo "Réglages : ouverts par le clic droit"
+# Les cadres sont lus sans leur marge de 24 points de chaque côté.
+hauteur=$(build/souris taille "$app" | sed -n 's/^412x//p' | head -1)
+place=$(osascript -l JavaScript -e 'ObjC.import("AppKit"); Math.round($.NSScreen.mainScreen.visibleFrame.size.height)')
+[ $((hauteur + 48)) -le "$place" ] || { echo "Réglages plus hauts que l'écran : $((hauteur + 48)) points pour $place" >&2; exit 1; }
+echo "Réglages : $((hauteur + 48)) points de haut, pour $place disponibles"
 build/souris fermer; sleep 1
 if ouverte; then echo "Les réglages sont restés ouverts" >&2; exit 1; fi
 kill -0 $app
