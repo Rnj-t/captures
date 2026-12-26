@@ -38,6 +38,7 @@ Décisions prises le 25 décembre 2026.
 | Réglages | Une fenêtre macOS à part, sans verre, ouverte par un clic droit sur la capsule, et non dans le plateau. Le menu se limite à « Réglages » et « Quitter Captures » | CAP-17, CAP-24 |
 | Mise à jour | Discrète, en bas de la fenêtre des réglages. L’état, comme « à jour », ne se clique pas ; le bouton dit toujours ce qu’il fait | CAP-17, CAP-25 |
 | Quitter | Clic droit sur la capsule, ou depuis les réglages | CAP-24 |
+| Glisser une sélection | Glisser une capture cochée emporte toute la sélection ; une capture non cochée part seule. Échap annule le glisser et garde la sélection | CAP-9 |
 | Désinstallation | Complète, vérifiée élément par élément | CAP-21, CAP-22 |
 | Captures à la désinstallation | Seules celles que l’app a enregistrées, reconnues à leur nom, vont à la corbeille. Une image ajoutée ou renommée à la main reste en place | CAP-21 |
 | Désinstallation, disque débranché | L’app prévient que les captures du disque y resteront, et demande s’il faut garder ou supprimer celles qui attendent dans Images | CAP-21 |

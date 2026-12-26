@@ -51,6 +51,39 @@ build/souris annuler "$app"; sleep 1; images 3 "Annuler"
 xattr "$dossier/3.png" | grep -q "$marque" || echouer "Annuler : l'épingle est perdue"
 echo "Supprimer deux captures, puis annuler : remises en place, épingle comprise"
 
+# Plusieurs captures vers une fenêtre du Finder, à gauche de l'écran.
+recu="$(mktemp -d)/recu"; mkdir "$recu"; recues() { ls "$recu" | wc -l | tr -d ' '; }
+osascript - "$recu" <<'FINDER'
+on run arguments
+  tell application "Finder"
+    activate
+    open (POSIX file (item 1 of arguments) as alias)
+    set bounds of front window to {40, 120, 540, 520}
+    set current view of front window to icon view
+  end tell
+end run
+FINDER
+sleep 1.5; ouvert || echouer "Le plateau s'est fermé à l'ouverture du Finder"
+build/souris plateau "$app" cocher; sleep 0.4; build/souris plateau "$app" voisine; sleep 0.4
+build/souris plateau "$app" glisser-echap 380 330; sleep 1.5
+[ "$(recues)" = 0 ] || echouer "Échap n'annule pas le glisser"
+echo "Échap pendant le glisser : rien n'est déposé"
+build/souris plateau "$app" glisser 380 330; sleep 2; screencapture -x "$sortie/plateau-deposees.png"
+[ "$(recues)" = 2 ] || echouer "Glisser deux captures : $(recues) reçue(s)"
+images 3 "Glisser copie sans déplacer"
+build/souris plateau "$app" supprimer; sleep 0.6; images 3 "Déposer termine la sélection"
+echo "Glisser deux captures : reçues par le Finder, originaux en place"
+# Une capture non cochée part seule.
+rm -f "$recu"/*; sleep 1; build/souris plateau "$app" glisser 380 330; sleep 2
+[ "$(recues)" = 1 ] || echouer "Glisser une capture : $(recues) reçue(s)"
+rm -f "$recu"/*; sleep 1
+build/souris plateau "$app" cocher; sleep 0.4; build/souris plateau "$app" voisine; sleep 0.4
+build/souris plateau "$app" copier-selection; sleep 1
+osascript -e 'tell application "Finder" to activate'; sleep 0.8; build/souris coller; sleep 2
+[ "$(recues)" = 2 ] || echouer "Coller deux captures : $(recues) reçue(s)"
+echo "Copier deux captures : collées dans le Finder"
+osascript -e 'tell application "Finder" to close front window'; sleep 0.5
+
 build/souris plateau "$app" cocher; sleep 0.4; build/souris plateau "$app" supprimer; sleep 0.3
 kill $app; wait $app 2>/dev/null || true
 images 2 "Supprimer, puis quitter"; echo "Supprimer, puis quitter : capture bien partie"

@@ -261,6 +261,9 @@ private struct TuileVue: View {
                     nom: (enSelection ? (cochee ? "Désélectionner " : "Sélectionner ") : "Ouvrir ") + fiche.nom
                         + (fiche.epinglee ? ", épinglée" : ""),
                     ouvrir: { controleur.ouvrirImage(fiche.url) },
+                    compagnes: { controleur.compagnes(fiche.url) },
+                    glisser: { controleur.glisser($0) },
+                    deposer: { controleur.deposees($0) },
                     survoler: { survolee = $0 },
                     actions: [
                         ("Copier", { controleur.copier([fiche.url]) }),

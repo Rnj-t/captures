@@ -106,6 +106,14 @@ case "plateau":
         cliquer(CGPoint(x: vignette.maxX + 96, y: vignette.midY))
     case "epingler": cliquer(CGPoint(x: plateau.maxX - 174, y: barre))
     case "supprimer": cliquer(CGPoint(x: plateau.maxX - 128, y: barre))
+    case "copier-selection": cliquer(CGPoint(x: plateau.maxX - 60, y: barre))
+    case "glisser", "glisser-echap": // Vers le point x, y, depuis le haut à gauche de l'écran.
+        let fin = CGPoint(x: Double(options[4])!, y: Double(options[5])!)
+        tracer(de: CGPoint(x: vignette.midX, y: vignette.midY), a: fin)
+        usleep(800_000)
+        if options[3] == "glisser-echap" { taper(53); usleep(500_000) }
+        envoyer(.leftMouseDragged, CGPoint(x: fin.x + 2, y: fin.y)); usleep(300_000)
+        envoyer(.leftMouseUp, fin)
     case "defiler":
         survoler()
         for _ in 1...Int(options[4])! {
@@ -200,6 +208,7 @@ case "etat": // Champs et boutons visibles de l'app, pour comprendre un échec.
     }
     decrire(AXUIElementCreateApplication(pid_t(options[2])!)); exit(0)
 case "echap": taper(53); exit(0)
+case "coller": taper(9, .maskCommand); exit(0)
 case "ecrire":
     for lettre in options[2] {
         for appui in [true, false] {
