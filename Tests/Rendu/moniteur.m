@@ -1,4 +1,5 @@
-// Simule des moniteurs autour du vrai, de un à trois selon le nombre donné, jusqu'à l'arrêt du programme, pour les essais seulement.
+// Simule des moniteurs autour du vrai : un seul à droite, ou trois avec l'argument 3, comme sur un bureau à quatre moniteurs,
+// une rangée alignée en bas dont le vrai est à droite, et un moniteur en dessous. Reste actif jusqu'à l'arrêt du programme, pour les essais seulement.
 // CGVirtualDisplay n'est pas documenté par Apple : l'app ne s'en sert pas.
 #import <CoreGraphics/CoreGraphics.h>
 #import <Foundation/Foundation.h>
@@ -44,12 +45,15 @@ static CGVirtualDisplay *simuler(int rang, unsigned int largeur, unsigned int ha
 int main(int nombre, char **arguments) {
     @autoreleasepool {
         // Des tailles toutes différentes : une image ne peut pas passer pour celle d'un autre moniteur.
-        const unsigned int tailles[3][2] = {{1280, 800}, {1152, 720}, {1440, 900}};
-        int voulus = nombre > 1 ? MIN(3, MAX(1, atoi(arguments[1]))) : 1;
+        const unsigned int seul[1][2] = {{1280, 800}}, bureau[3][2] = {{3440, 1440}, {2560, 1440}, {3008, 1692}};
+        int voulus = nombre > 1 && atoi(arguments[1]) == 3 ? 3 : 1;
+        const unsigned int (*tailles)[2] = voulus == 3 ? bureau : seul;
         CGDirectDisplayID principal = CGMainDisplayID();
         int32_t largeur = (int32_t)CGDisplayPixelsWide(principal);
-        // À droite, à gauche, puis au-dessus du vrai.
-        const int32_t places[3][2] = {{largeur, 0}, {-1152, 0}, {0, -900}};
+        int32_t hauteur = (int32_t)CGDisplayPixelsHigh(principal);
+        const int32_t aDroite[1][2] = {{largeur, 0}};
+        const int32_t autour[3][2] = {{-6000, hauteur - 1440}, {-2560, hauteur - 1440}, {-3774, hauteur}};
+        const int32_t (*places)[2] = voulus == 3 ? autour : aDroite;
         NSMutableArray *moniteurs = [NSMutableArray array];
         for (int i = 0; i < voulus; i++) {
             CGVirtualDisplay *moniteur = simuler(i + 1, tailles[i][0], tailles[i][1]);

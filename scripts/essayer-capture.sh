@@ -117,7 +117,7 @@ for disposition in pastilles ligne colonne; do
 done
 kill $moniteur; wait $moniteur 2>/dev/null || true
 
-# Quatre moniteurs : à droite, à gauche et au-dessus du vrai. Chacun a sa taille, qui dit lequel a été capturé.
+# Un bureau à quatre moniteurs : trois en rangée, dont le vrai à droite, et un en dessous. Chacun a sa taille, qui dit lequel a été capturé.
 sleep 2
 build/moniteur 3 & moniteur=$!
 sleep 5; build/souris eloigner; sleep 1
@@ -125,11 +125,12 @@ screencapture -x "$sortie"/reference-quatre-{1,2,3,4}.png
 largeur() { sips -g pixelWidth "$1" | awk '/pixelWidth/ {print $2}'; }
 build/Captures.app/Contents/MacOS/Captures -dossier "$dossier" -coin basDroite -autorisationExpliquee YES -deploiement pastilles & app=$!
 sleep 2.5
-for choix in "$principal|$(largeur "$sortie/reference-ecran-1.png")" "Moniteur simulé 1|1280" "Moniteur simulé 2|1152" "Moniteur simulé 3|1440"; do
+for choix in "$principal|$(largeur "$sortie/reference-ecran-1.png")" "Moniteur simulé 1|3440" "Moniteur simulé 2|2560" "Moniteur simulé 3|3008"; do
   nom=${choix%|*}; attendue=${choix#*|}
   build/souris eloigner; sleep 1.5
   build/souris survoler-plus; build/souris nommer "$app" "Capturer : Écran"; sleep 1.5
   screencapture -x "$sortie/plan-quatre.png"
+  [ "$nom" != "Moniteur simulé 3" ] || build/souris taille "$app"
   build/souris nommer "$app" "=Capturer : $nom"
   nombre=$((nombre + 1)); attendre $nombre
   obtenue=$(largeur "$(derniere)")
