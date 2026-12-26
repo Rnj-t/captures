@@ -68,6 +68,8 @@ La méthode vient de [Presse-papiers](https://github.com/Rnj-t/presse-papiers-ma
 
 Pour publier, il faut une seule fois lancer `scripts/creer-certificat.sh` sur un Mac, puis coller le résultat dans le secret `CERTIFICAT` de l'environnement GitHub « publication », réservé à `main`. Sans ce secret, rien n'est publié.
 
+Le Finder met en page la fenêtre de l'image disque : il impose une seule taille d'icône et n'offre pas de verre. Le fond est dessiné par `Ressources/fond-installation.swift`, et les places des icônes sont dans `scripts/image-disque.sh`.
+
 ## Signature
 
 Toujours signer avec le même certificat auto-signé. Une signature « ad hoc » change à chaque version, et macOS redemande alors l'accès à l'écran ([exemple](https://github.com/agentes-chat/agentes-chat/issues/2288)). Le certificat et sa clé ne vont jamais dans ce dépôt. L'original reste dans `~/Library/Application Support/Captures-signature` : le garder, car une app installée refuse une mise à jour signée autrement.

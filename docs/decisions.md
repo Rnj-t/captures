@@ -46,6 +46,7 @@ Décisions prises le 25 décembre 2026.
 | Désinstalleur séparé, app encore installée | Il ne supprime rien et renvoie vers les réglages de l’app | CAP-22 |
 | Repère rouge d’autorisation | Reste visible sur la capsule réduite, puis passe sur le bouton de capture au réveil | CAP-28 |
 | Signature | Locale, sans compte Apple Developer payant | CAP-20 |
+| Fenêtre d’installation | Celle du Finder, avec un fond dessiné : une seule taille d’icône, sans verre. Elle explique comment autoriser la première ouverture | CAP-20 |
 
 ## À vérifier sur un vrai Mac
 

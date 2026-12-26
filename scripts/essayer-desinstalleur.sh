@@ -8,7 +8,7 @@ if [ "${GITHUB_ACTIONS:-}" != true ]; then echo "À lancer sur GitHub seulement.
 sortie=build/rendu; mkdir -p "$sortie"; temporaire=$(mktemp -d)
 swiftc Tests/Rendu/souris.swift -o build/souris
 domaine=io.github.rnj-t.captures; installee=/Applications/Captures.app
-images="$temporaire/Captures"; volume=/Volumes/Captures; separe="$volume/Désinstaller Captures.app"
+images="$temporaire/Captures"; volume="/Volumes/Installer Captures"; separe="$volume/Désinstaller Captures.app"
 echouer() { echo "$1" >&2; exit 1; }
 nommer() { build/souris nommer "$app" "$1"; sleep 0.6; }
 app=

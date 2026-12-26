@@ -71,6 +71,9 @@ jobs:
       - name: Essayer le désinstalleur séparé
         if: ${{ !cancelled() }}
         run: scripts/essayer-desinstalleur.sh
+      - name: Essayer l'installation
+        if: ${{ !cancelled() }}
+        run: scripts/essayer-installation.sh
       # En zip : sinon, les droits d'exécution se perdent.
       - run: |
           mkdir build/a-signer
