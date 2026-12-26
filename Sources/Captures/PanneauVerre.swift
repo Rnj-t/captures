@@ -84,6 +84,9 @@ final class PanneauVerre: NSPanel {
             Journal.ecrire("DIAG \(Int(frame.width))x\(Int(frame.height)) type \(evenement.type.rawValue) en \(evenement.locationInWindow) cle=\(isKeyWindow) cible=\(cible.map { String(describing: type(of: $0)) } ?? "rien") premier=\(firstResponder.map { String(describing: type(of: $0)) } ?? "rien")")
         }
         if evenement.type == .keyDown, touche(evenement.keyCode) { return }
+        // Un champ déjà en saisie reçoit le clic par son éditeur de texte, sans passer par le champ lui-même.
+        if evenement.type == .leftMouseDown, !isKeyWindow,
+           contentView?.superview?.hitTest(evenement.locationInWindow) is NSText { prendreClavier() }
         super.sendEvent(evenement)
     }
 
