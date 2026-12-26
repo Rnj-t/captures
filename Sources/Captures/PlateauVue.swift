@@ -278,9 +278,9 @@ private struct TuileVue: View {
             }
             .overlay(alignment: .topLeading) {
                 if fiche.recue {
-                    IconeAirDrop(cote: 18)
-                        .frame(width: 24, height: 24)
-                        .background(.white.opacity(0.94), in: .circle)
+                    // L'icône de macOS a déjà son fond : l'ombre suffit à la détacher d'une photo claire ou bleue.
+                    IconeAirDrop(cote: 22)
+                        .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
                         .padding(8)
                         .allowsHitTesting(false) // Déjà dit avec le nom.
                 }
