@@ -24,6 +24,8 @@ Aucune dépendance externe n'est prévue.
 - Ne garder en mémoire que les vignettes ; lire l'original à l'ouverture.
 - Dans le plateau, ne créer que les vignettes proches de l'écran, et borner leur mémoire à 40 Mo. macOS relit l'image d'origine pour fabriquer chaque vignette, sans la garder.
 - Dans l'aperçu, ne garder qu'une image à la fois, réduite à la taille de l'écran, et la libérer à la fermeture.
+- Lire le texte dans un processus à part, le même programme lancé avec `--lire-texte`. L'outil de macOS garde environ 90 Mo après usage : ce processus s'arrête après 5 secondes sans demande, et macOS reprend tout.
+- À la fermeture d'un panneau, vider son contenu : macOS peut garder le panneau, mais pas les images.
 - Lire le texte d'une image une seule fois, et seulement quand le plateau ou l'aperçu est ouvert. Il est gardé dans un index, à relire seulement si l'image change.
 - Réserver le verre à la capsule, au plateau et aux cartes, sans l'appliquer à chaque vignette.
 

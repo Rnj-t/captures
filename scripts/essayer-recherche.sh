@@ -31,12 +31,14 @@ for essai in $(seq 60); do [ -e "$index" ] && grep -q "Londres" "$index" && grep
 [ "$(stat -f %Lp "$index")" = 600 ] || echouer "L'index est lisible par d'autres utilisateurs"
 echo "Index : images lues à l'ouverture du plateau, fichier privé"
 
-build/souris plateau "$app" champ; sleep 0.5; build/souris ecrire "PARIS ete"; sleep 1
+build/souris plateau "$app" champ; sleep 0.5; clic=$(build/souris etat "$app" | head -2); build/souris ecrire "PARIS ete"; sleep 1
 etat=$(build/souris etat "$app")
 screencapture -x "$sortie/recherche.png"
 [ "$(lsappinfo front)" = "$avant" ] || echouer "La recherche a activé l'app"
 build/souris plateau "$app" ouvrir; sleep 1.5
-build/souris nommer "$app" "Copier le texte" >/dev/null || echouer "Aucun résultat pour « PARIS ete ». Après la saisie :
+build/souris nommer "$app" "Copier le texte" >/dev/null || echouer "Aucun résultat pour « PARIS ete ». Au clic dans le champ :
+$clic
+Après la saisie :
 $etat
 Après le clic :
 $(build/souris etat "$app")
