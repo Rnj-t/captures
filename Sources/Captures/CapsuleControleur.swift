@@ -41,7 +41,9 @@ final class CapsuleControleur {
             basculer: { [weak self] in self?.basculerPlateau() },
             glisser: { [weak self] in self?.glisser() },
             deposer: { [weak self] in self?.deposer() }
-        ), survol: Survol { [weak self] dessus in self?.survoler(dessus) })
+        ), survol: Survol { [weak self] dessus in self?.survoler(dessus) }, tailleFixe: CGSize(
+            width: Gabarit.entier.taille.width + 2 * Mesures.ombre, height: Gabarit.entier.taille.height + 2 * Mesures.ombre
+        ))
         let termine: () -> Void = { [weak self] in
             self?.attendre()
             self?.miseAJour.installerSiPossible()
@@ -151,7 +153,7 @@ final class CapsuleControleur {
         }
     }
 
-    /// Change de gabarit : la fenêtre prend d'abord toute la place, le verre s'anime dedans,
+    /// Change de gabarit : la fenêtre prend d'abord toute la place, le verre s'anime dedans, ancré à son coin,
     /// puis elle se resserre pour laisser passer les clics autour.
     private func changer(duree: Double, _ changement: @MainActor () -> Void) {
         finition?.cancel()
@@ -193,6 +195,7 @@ final class CapsuleControleur {
     }
 
     private func deplacer(_ panneau: NSPanel, vers cadre: NSRect, anime: Bool) {
+        capsule.ancrer(modele.coin)
         let cible = cadre.insetBy(dx: -Mesures.ombre, dy: -Mesures.ombre)
         guard anime, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
             return panneau.setFrame(cible, display: true)
