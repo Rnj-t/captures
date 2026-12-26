@@ -53,6 +53,8 @@ switch options[1] {
 case "bouton": // Sans capture, le bouton est plus près du bord.
     envoyer(.mouseMoved, pastille); usleep(900_000)
     cliquer(point(zone.maxX - (options.last == "vide" ? 114 : 200), zone.minY + 48)); exit(0)
+case "quitter": // Demande à l'app de se fermer, comme « Quitter Captures ». Un simple « kill » la couperait net.
+    exit(NSRunningApplication(processIdentifier: pid_t(options[2])!)?.terminate() == true ? 0 : 1)
 case "approcher": envoyer(.mouseMoved, pastille); exit(0)
 case "eloigner": envoyer(.mouseMoved, CGPoint(x: ecran.frame.midX, y: ecran.frame.midY)); exit(0)
 case "taille": // Taille du verre de l'app dont on donne le numéro, sans la marge de l'ombre.

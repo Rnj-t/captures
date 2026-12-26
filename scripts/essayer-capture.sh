@@ -38,3 +38,19 @@ cp "$(derniere)" "$sortie/capture-ecran.png"
 build/comparer "$(derniere)" "$sortie/reference-ecran.png"
 echo "Écran entier par le raccourci : exact, sans la capsule"
 echo "App active : $(lsappinfo info -only name "$(lsappinfo front)")"
+
+# Quitter pendant un enregistrement, ralenti pour l'essai : l'app attend que l'image soit écrite, puis se ferme.
+kill $app; wait $app 2>/dev/null || true
+avant=$(compter)
+build/Captures.app/Contents/MacOS/Captures -dossier "$dossier" -coin basDroite -autorisationExpliquee YES -essaiEnregistrementLent 5 & app=$!
+sleep 3
+build/souris raccourci; sleep 1; build/souris ecran; sleep 1.5
+build/souris quitter $app; sleep 1
+[ "$(compter)" = "$avant" ] || { echo "Quitter : image écrite trop tôt, l'essai ne prouve rien" >&2; exit 1; }
+kill -0 $app 2>/dev/null || { echo "Quitter : l'app s'est fermée sans attendre l'image" >&2; exit 1; }
+for _ in $(seq 40); do kill -0 $app 2>/dev/null || break; sleep 0.5; done
+if kill -0 $app 2>/dev/null; then echo "Quitter : l'app ne se ferme pas" >&2; exit 1; fi
+wait $app
+[ "$(compter)" = $((avant + 1)) ] || { echo "Quitter : capture perdue" >&2; exit 1; }
+if pgrep -f "Captures.app/Contents/MacOS/Captures"; then echo "Quitter : un processus de l'app tourne encore" >&2; exit 1; fi
+echo "Quitter pendant un enregistrement : image gardée, plus aucun processus"
