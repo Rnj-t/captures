@@ -123,6 +123,17 @@ case "plateau":
     default: print("Endroit inconnu"); exit(1)
     }
     exit(0)
+case "tirer": // Glisse d'un point à un autre, depuis le haut à gauche, avec les pauses qu'attend le Finder.
+    let n = options[2...5].map { Double($0)! }
+    let depart = CGPoint(x: n[0], y: n[1]), fin = CGPoint(x: n[2], y: n[3])
+    envoyer(.mouseMoved, depart); usleep(300_000)
+    envoyer(.leftMouseDown, depart); usleep(300_000)
+    for pas in 1...30 {
+        let t = CGFloat(pas) / 30
+        envoyer(.leftMouseDragged, CGPoint(x: depart.x + (fin.x - depart.x) * t, y: depart.y + (fin.y - depart.y) * t))
+    }
+    usleep(900_000)
+    envoyer(.leftMouseUp, fin); exit(0)
 case "texte": // Lit l'écran, puis clique sur le texte donné. Usage : texte <photo> <texte>
     let photo = Process()
     photo.executableURL = URL(filePath: "/usr/sbin/screencapture")

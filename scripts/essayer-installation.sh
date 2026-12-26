@@ -49,14 +49,13 @@ sombre false
 cp build/images/"$(ls build/images | grep png | head -1)" "$images/Capture 2026-12-21 à 10.00.00.png"
 defaults write $domaine dossier "$images/"; defaults write $domaine teinte violet; defaults write $domaine autorisationExpliquee -bool YES
 rm -rf "$installee"; ditto build/Captures.app "$installee"; touch "$installee/ancienne"
-copier() { osascript -e 'with timeout of 60 seconds' -e "tell application \"Finder\" to duplicate file \"Captures.app\" of disk \"Installer Captures\" to folder \"Applications\" of startup disk $1" -e 'end timeout' >/dev/null; }
-if ! copier "with replacing"; then
-  # De quoi comprendre : le Finder refuse-t-il de remplacer, ou de copier ?
-  ls -ldeO@ "$installee" /Applications; ls /Volumes; pgrep -fl "Captures.app" || true
-  screencapture -x "$sortie/installation-refus.png"; rm -rf "$installee"
-  if copier ""; then echo "Copie sans remplacement : réussie"; else echo "Copie sans remplacement : refusée aussi"; fi
-  echouer "Le Finder n'a pas remplacé l'ancienne app"
-fi
+# À la souris, comme l'utilisateur. Commandé par un script, le Finder refuse parfois la même copie (erreur -8058).
+osascript -e 'tell application "Finder" to activate' -e 'tell application "Finder" to open disk "Installer Captures"'; sleep 2
+IFS=', ' read -r x y _ <<< "$(osascript -e 'tell application "Finder" to get bounds of front window')"
+build/souris tirer $((x + 170)) $((y + 138)) $((x + 470)) $((y + 138)); sleep 4
+build/souris texte "$sortie/installation-remplacer.png" Replace >/dev/null || build/souris texte "$sortie/installation-remplacer.png" Remplacer || echouer "Le Finder ne propose pas de remplacer l'ancienne app"
+for _ in $(seq 20); do [ -e "$installee/ancienne" ] || break; sleep 0.5; done; sleep 2
+screencapture -x "$sortie/installation-copiee.png"
 [ ! -e "$installee/ancienne" ] || echouer "L'ancienne app n'a pas été remplacée"
 codesign --verify --strict "$installee"
 exigence() { codesign -d -r- "$1" 2>/dev/null; }
