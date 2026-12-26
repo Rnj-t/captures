@@ -83,15 +83,16 @@ private struct ImageDeploiement: View {
             forme(fenetre, 13, 62, 38, 4, .white)
             forme(fenetre, 20, 62, 1, 0, encre.opacity(0.14))
             for x in [4.0, 8, 12] { forme(fenetre + x, 15.6, 2.4, 2.4, 1.2, encre.opacity(0.3)) }
+            // La capsule, contre le bord. L'image y reste avant le nombre, des deux côtés.
+            let capsule: CGFloat = aGauche ? 6 : 82
+            forme(capsule, 62.5, 24, 11, 5.5, .white)
+            forme(capsule + 4, 65, 6, 6, 1.5, vague)
+            trait(capsule + 14, 68, 5, encre)
             // La suite est dessinée pour une capsule à droite, et retournée si elle est à gauche.
             if aGauche {
                 dessin.translateBy(x: 112, y: 0)
                 dessin.scaleBy(x: -1, y: 1)
             }
-            // La capsule.
-            forme(82, 62.5, 24, 11, 5.5, .white)
-            forme(86, 65, 6, 6, 1.5, vague)
-            trait(96, 68, 5, encre)
             // Les options, puis le bouton + par-dessus.
             switch deploiement {
             case .pastilles:
