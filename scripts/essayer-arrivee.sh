@@ -18,6 +18,11 @@ fermee() { if build/souris taille "$app" | grep -q '^276x'; then echouer "$1 : l
 capturer() { # Zone de 320 × 240, loin de la carte : celle-ci mesure alors 276 × 261.
   build/souris raccourci; sleep 0.7
   build/souris zone 100 120 320 240
+  for _ in $(seq 12); do ouverte && return; sleep 0.25; done
+  # La machine perd parfois une partie du glisser simulé : la visée reste alors ouverte, et la zone est retracée une fois.
+  if build/souris etat "$app" | grep -c "Tracez une zone" >/dev/null; then
+    echo "::warning::Glisser simulé incomplet, zone retracée"; build/souris zone 100 120 320 240
+  fi
   for _ in $(seq 20); do ouverte && return; sleep 0.25; done
   echouer "La carte n'est pas apparue ($(build/souris taille "$app" | tr '\n' ' '))"
 }

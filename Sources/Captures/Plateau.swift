@@ -124,6 +124,7 @@ final class Miniatures {
 final class PlateauControleur {
     private let modele: Modele
     private let textes: Textes
+    let miseAJour: MiseAJour
     private let cadres: () -> (plateau: NSRect, etendu: NSRect)
     private let dire: (String, (() -> Void)?) -> Void
     private let reglages: () -> Void
@@ -137,12 +138,13 @@ final class PlateauControleur {
     var estOuvert: Bool { ouvert != nil }
 
     init(
-        modele: Modele, textes: Textes, cadres: @escaping () -> (plateau: NSRect, etendu: NSRect),
+        modele: Modele, textes: Textes, miseAJour: MiseAJour, cadres: @escaping () -> (plateau: NSRect, etendu: NSRect),
         dire: @escaping (String, (() -> Void)?) -> Void, reglages: @escaping () -> Void,
         apercevoir: @escaping (URL, [Fiche]) -> Void, termine: @escaping () -> Void
     ) {
         self.modele = modele
         self.textes = textes
+        self.miseAJour = miseAJour
         self.cadres = cadres
         self.dire = dire
         self.reglages = reglages

@@ -40,7 +40,9 @@ Décisions prises le 25 décembre 2026.
 | Clavier et plateau | Le plateau ne prend le clavier qu’au clic dans le champ de recherche. Échap efface la recherche, puis ferme le plateau | MAC-11 |
 | Copier plusieurs captures | Comme fichiers ; une seule est copiée comme image | MAC-8, MAC-9 |
 | Réglages | Une fenêtre macOS à part, sans verre, ouverte par un clic droit sur la capsule, et non dans le plateau. Le menu se limite à « Réglages » et « Quitter Captures » | MAC-17, MAC-24 |
-| Mise à jour | Discrète, en bas de la fenêtre des réglages. L’état, comme « à jour », ne se clique pas ; le bouton dit toujours ce qu’il fait | MAC-17, MAC-25 |
+| Mise à jour | Rien ne se télécharge ni ne se relance sans un clic. Le parcours montre les nouveautés, les étapes, propose la relance, puis confirme. Il s’ouvre par un bouton dans les réglages, dont le nom dit toujours ce qu’il fait | MAC-17, MAC-25 |
+| Annonce d’une mise à jour | Une seule fois par version, près de la capsule, pendant 10 secondes ; retenue sous le pointeur, puis 3 secondes après son départ. Ensuite, un point bleu reste sur le bouton des réglages | MAC-25 |
+| Mise à jour en échec | L’app dit ce qui a échoué et propose de réessayer. Si la nouvelle version ne démarre pas, l’ancienne revient et l’app le dit | MAC-25 |
 | Quitter | Clic droit sur la capsule, ou depuis les réglages | MAC-24 |
 | Glisser une sélection | Glisser une capture cochée emporte toute la sélection ; une capture non cochée part seule. Échap annule le glisser et garde la sélection | MAC-9 |
 | Désinstallation | Complète, vérifiée élément par élément | MAC-21, MAC-22 |

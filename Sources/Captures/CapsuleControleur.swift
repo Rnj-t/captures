@@ -13,7 +13,7 @@ final class CapsuleControleur {
     private var message: MessageControleur!
     private var apercu: ApercuControleur!
     private let textes = Textes()
-    /// Faux tant qu'un redémarrage gênerait : plateau, aperçu, carte ou message ouvert, ou capsule en déplacement.
+    /// Faux tant qu'un message gênerait : plateau, aperçu, carte ou message ouvert, ou capsule en déplacement.
     var estAuRepos: Bool {
         !plateau.estOuvert && !apercu.estOuvert && depart == nil && !arrivee.estOuverte && !message.estOuvert
     }
@@ -46,7 +46,7 @@ final class CapsuleControleur {
         ))
         let termine: () -> Void = { [weak self] in
             self?.attendre()
-            self?.miseAJour.installerSiPossible()
+            self?.miseAJour.annoncerSiPossible()
         }
         message = MessageControleur(
             cadre: { [weak self] taille in self?.cadreMessage(taille) ?? .zero }, termine: termine
@@ -68,6 +68,7 @@ final class CapsuleControleur {
         plateau = PlateauControleur(
             modele: modele,
             textes: textes,
+            miseAJour: miseAJour,
             cadres: { [weak self] in
                 guard let self else { return (.zero, .zero) }
                 return (cadrePlateau, cadrePlateau.union(cadreCapsule))
@@ -234,7 +235,7 @@ final class CapsuleControleur {
         modele.coin = .plusProche(de: centre, dans: zone)
         ranger(anime: true)
         attendre()
-        miseAJour.installerSiPossible()
+        miseAJour.annoncerSiPossible()
     }
 
     /// Fait disparaître toute l'interface, avant la désinstallation.
@@ -272,8 +273,12 @@ final class CapsuleControleur {
     func fermerCarte() { arrivee.fermer() }
 
     func dire(_ texte: String, annuler: (() -> Void)? = nil) {
+        dire(texte, action: annuler.map { ActionMessage(nom: "Annuler", faire: $0) })
+    }
+
+    func dire(_ texte: String, action: ActionMessage?) {
         reveiller()
-        message.dire(texte, annuler: annuler)
+        message.dire(texte, action: action)
         // Pendant l'aperçu, la capsule reste sous le voile.
         if !apercu.estOuvert { capsule.orderFrontRegardless() }
     }
