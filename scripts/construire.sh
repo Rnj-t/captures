@@ -1,5 +1,5 @@
 #!/bin/bash
-# Construit build/Captures.app. Les arguments sont transmis à « swift build ».
+# Construit build/Captures.app et « build/Désinstaller Captures.app ». Les arguments sont transmis à « swift build ».
 # SIGNATURE : certificat à utiliser. Sans lui, la signature est « ad hoc » et l'app ne se met pas à jour.
 # NUMERO : numéro de construction, qui dit quelle version est la plus récente.
 set -euo pipefail
@@ -23,6 +23,21 @@ else
   echo "actool est absent : l'app est construite sans son icône." >&2
 fi
 plutil -replace CFBundleVersion -string "${NUMERO:-1}" "$app/Contents/Info.plist"
-codesign --force --options runtime --sign "${SIGNATURE:--}" "$app"
-codesign --verify --strict "$app"
-echo "Prêt : $app"
+
+# Le désinstalleur séparé : le même programme et le même identifiant, avec une autre icône.
+separe="build/Désinstaller Captures.app"
+rm -rf "$separe"; mkdir -p "$separe/Contents/MacOS" "$separe/Contents/Resources"
+cp "$binaire" "$separe/Contents/MacOS/Captures"
+cp "$app/Contents/Info.plist" "$separe/Contents/Info.plist"
+plutil -replace CFBundleName -string "Désinstaller Captures" "$separe/Contents/Info.plist"
+plutil -insert DesinstalleurSepare -bool YES "$separe/Contents/Info.plist"
+plutil -remove CFBundleIconName "$separe/Contents/Info.plist"
+swift Ressources/icone-desinstalleur.swift "$PWD/$app" build
+iconutil --convert icns build/Icone.iconset --output "$separe/Contents/Resources/Icone.icns"
+cp build/Captures.png "$separe/Contents/Resources/"
+
+for a in "$app" "$separe"; do
+  codesign --force --options runtime --sign "${SIGNATURE:--}" "$a"
+  codesign --verify --strict "$a"
+  echo "Prêt : $a"
+done

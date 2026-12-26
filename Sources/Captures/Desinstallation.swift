@@ -4,24 +4,64 @@ import Observation
 import ServiceManagement
 import SwiftUI
 
+/// Désinstalleur fourni dans l'image disque, pour une app déjà jetée à la corbeille : le même programme, dans une autre app.
+/// Il garde l'identifiant de Captures, car macOS ne retire les autorisations que d'une app qu'il connaît encore.
+@MainActor
+final class DelegueDesinstalleur: NSObject, NSApplicationDelegate {
+    static var estDemande: Bool { Bundle.main.object(forInfoDictionaryKey: "DesinstalleurSepare") as? Bool == true }
+
+    private let modele = Modele()
+    private lazy var desinstallation = DesinstallationControleur(modele: modele, separe: true)
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        guard !Self.encoreInstallee else {
+            let alerte = NSAlert()
+            alerte.messageText = "Captures est encore installée"
+            alerte.informativeText = "Pour tout retirer, passez par l'app : clic droit sur la capsule, « Réglages », puis « Désinstaller… »."
+            alerte.addButton(withTitle: "Fermer")
+            NSApplication.shared.activate()
+            alerte.runModal()
+            return NSApplication.shared.terminate(nil)
+        }
+        Preferences.partagees.apparence.appliquer()
+        modele.actualiser()
+        desinstallation.ouvrir()
+    }
+
+    func applicationShouldHandleReopen(_ application: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        desinstallation.ouvrir()
+        return false
+    }
+
+    private static var encoreInstallee: Bool {
+        let presente = [URL(filePath: "/Applications"), .homeDirectory.appending(path: "Applications")].contains {
+            FileManager.default.fileExists(atPath: $0.appending(path: "Captures.app").path(percentEncoded: false))
+        }
+        let lancees = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+        return presente || lancees.contains { $0 != .current }
+    }
+}
+
 /// Retire l'app et ce qu'elle a laissé sur le Mac, après confirmation.
 @MainActor
 final class DesinstallationControleur {
     private let modele: Modele
+    private let separe: Bool
     /// Arrête le reste de l'app avant la première suppression.
     private let preparer: () -> Void
     private var suivi: SuiviDesinstallation?
     private var panneau: PanneauVerre?
     var estOuverte: Bool { panneau != nil }
 
-    init(modele: Modele, preparer: @escaping () -> Void) {
+    init(modele: Modele, separe: Bool = false, preparer: @escaping () -> Void = {}) {
         self.modele = modele
+        self.separe = separe
         self.preparer = preparer
     }
 
     func ouvrir() {
         if let panneau { return panneau.makeKeyAndOrderFront(nil) }
-        let suivi = SuiviDesinstallation(modele: modele)
+        let suivi = SuiviDesinstallation(modele: modele, separe: separe)
         self.suivi = suivi
         let nouveau = PanneauVerre(contenu: vue(suivi), clavier: true)
         panneau = nouveau
@@ -47,6 +87,7 @@ final class DesinstallationControleur {
 
     private func annuler() {
         guard suivi?.etape == .choix else { return }
+        if separe { return NSApplication.shared.terminate(nil) }
         panneau?.close()
         panneau = nil
         suivi = nil
@@ -94,6 +135,9 @@ final class SuiviDesinstallation {
     }
 
     let modele: Modele
+    /// Vrai dans le désinstalleur séparé : l'app est déjà partie.
+    let separe: Bool
+    var elements: [Element] { Element.allCases.filter { !separe || $0 != .app } }
     private(set) var etape = Etape.choix
     var garder = false
     /// Captures de l'app dans le dossier utilisé : celui d'attente si le disque est débranché.
@@ -104,8 +148,9 @@ final class SuiviDesinstallation {
     private(set) var echecs: Set<Element> = []
     private var restees = 0
 
-    init(modele: Modele) {
+    init(modele: Modele, separe: Bool) {
         self.modele = modele
+        self.separe = separe
         dossier = modele.dossier
         compter()
     }
@@ -135,6 +180,7 @@ final class SuiviDesinstallation {
 
     var intro: String {
         switch etape {
+        case .choix where separe: "L'app n'est plus là, mais ces éléments sont restés sur ce Mac :"
         case .choix: "Ces éléments seront supprimés de ce Mac :"
         case .enCours: "Suppression puis vérification de chaque élément."
         case .finie where echecs.isEmpty: "Chaque emplacement a été revérifié. Il ne reste rien de l'app."
@@ -188,9 +234,11 @@ final class SuiviDesinstallation {
         UserDefaults.standard.removePersistentDomain(forName: identifiant)
         let oublies = UserDefaults.standard.persistentDomain(forName: identifiant)?.isEmpty ?? true
         await noter(.reglages, await Self.supprimer(traces.reglages) && oublies, avance)
-        // En dernier : l'app tourne encore, mais son fichier disparaît.
-        let app = Bundle.main.bundleURL
-        await noter(.app, app.pathExtension == "app" ? await Self.supprimer([app]) : false, avance)
+        if !separe {
+            // En dernier : l'app tourne encore, mais son fichier disparaît.
+            let app = Bundle.main.bundleURL
+            await noter(.app, app.pathExtension == "app" ? await Self.supprimer([app]) : false, avance)
+        }
         etape = .finie
     }
 
@@ -250,11 +298,13 @@ private struct DesinstallationVue: View {
     let change: () -> Void
 
     @Environment(\.colorScheme) private var apparence
+    /// Le désinstalleur séparé a sa propre icône, mais montre celle de l'app qu'il retire.
+    private static let icone = Bundle.main.image(forResource: "Captures") ?? NSApplication.shared.applicationIconImage!
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 16) {
-                Image(nsImage: NSApplication.shared.applicationIconImage)
+                Image(nsImage: Self.icone)
                     .resizable()
                     .frame(width: 60, height: 60)
                     .accessibilityHidden(true)
@@ -264,7 +314,7 @@ private struct DesinstallationVue: View {
             }
             Text(suivi.intro).foregroundStyle(.secondary).padding(.top, 18)
             VStack(spacing: 0) {
-                ForEach(SuiviDesinstallation.Element.allCases, id: \.self) { element in
+                ForEach(suivi.elements, id: \.self) { element in
                     HStack {
                         Text(element.nom)
                         Spacer(minLength: 0)
@@ -344,6 +394,11 @@ private struct DesinstallationVue: View {
         if let bilan = suivi.bilan { Text(bilan).foregroundStyle(.secondary).padding(.top, 18) }
         if suivi.disqueAbsent {
             Text("Celles du disque externe y sont toujours.").foregroundStyle(.secondary).padding(.top, 10)
+        }
+        if suivi.separe, suivi.echecs.isEmpty {
+            Text("Éjectez l'image disque pour finir : ce désinstalleur n'a rien installé.")
+                .foregroundStyle(.secondary)
+                .padding(.top, 10)
         }
         Button(action: fermer) { Text("Fermer").fontWeight(.semibold).frame(maxWidth: .infinity) }
             .buttonStyle(.borderedProminent)

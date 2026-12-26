@@ -109,6 +109,9 @@ final class Miniatures {
         return image
     }
 
+    /// Vignette déjà décodée, sans attendre.
+    func enMemoire(_ url: URL) -> CGImage? { memoire.object(forKey: url as NSURL) }
+
     /// Une vignette déjà sortie de l'écran n'est pas décodée.
     @concurrent
     private nonisolated static func decoder(_ url: URL, cote: Int) async -> Vignette? {
@@ -207,6 +210,22 @@ final class PlateauControleur {
 
     /// L'épingle a été changée dans l'aperçu.
     func epinglee(_ url: URL, _ oui: Bool) { ouvert?.plateau.epingler([url], oui) }
+
+    /// Glisser une capture cochée emporte toute la sélection ; une capture non cochée part seule.
+    func compagnes(_ url: URL) -> [(url: URL, image: CGImage?)] {
+        guard let plateau = ouvert?.plateau, plateau.selection.contains(url) else { return [] }
+        return plateau.cochees.filter { $0.url != url }.map { ($0.url, plateau.miniatures.enMemoire($0.url)) }
+    }
+
+    /// Pendant le glisser, Échap doit annuler le glisser et non la sélection.
+    func glisser(_ enCours: Bool) {
+        if enCours { echap.desactiver() } else if ouvert?.plateau.selection.isEmpty == false { echap.activer() }
+    }
+
+    func deposees(_ nombre: Int) {
+        ouvert?.plateau.toutDecocher()
+        dire(nombre > 1 ? "\(nombre) captures déposées" : "Capture déposée", nil)
+    }
 
     func copier(_ urls: [URL]) {
         guard !urls.isEmpty else { return }

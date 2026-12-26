@@ -17,7 +17,7 @@
 	<key>NSHighResolutionCapable</key><true/>
 	<key>NSDesktopFolderUsageDescription</key><string>Captures y enregistre vos captures d'écran, parce que vous avez choisi ce dossier.</string>
 	<key>NSDocumentsFolderUsageDescription</key><string>Captures y enregistre vos captures d'écran, parce que vous avez choisi ce dossier.</string>
-	<key>NSDownloadsFolderUsageDescription</key><string>Captures y enregistre vos captures d'écran, parce que vous avez choisi ce dossier.</string>
+	<key>NSDownloadsFolderUsageDescription</key><string>Captures y prend les images reçues par AirDrop, ou y enregistre vos captures d'écran, selon vos choix.</string>
 	<key>NSNetworkVolumesUsageDescription</key><string>Captures y enregistre vos captures d'écran, parce que vous avez choisi ce dossier.</string>
 	<key>NSRemovableVolumesUsageDescription</key><string>Captures y enregistre vos captures d'écran, parce que vous avez choisi ce dossier.</string>
 </dict>

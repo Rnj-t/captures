@@ -252,6 +252,19 @@ final class CapsuleControleur {
         }
     }
 
+    /// Montre les images reçues par AirDrop. Le plateau ou l'aperçu ouvert laisse place à un simple message.
+    func annoncer(_ recues: [AirDrop.Recue]) {
+        guard !plateau.estOuvert, !apercu.estOuvert, depart == nil else {
+            return dire(recues.count > 1 ? "\(recues.count) images reçues par AirDrop" : "Image reçue par AirDrop") { [weak self] in
+                self?.dire(ArriveeControleur.rendre(recues))
+            }
+        }
+        arrivee.montrer(recues) { [weak self] in
+            self?.reveiller()
+            return { self?.capsule.orderFrontRegardless() }
+        }
+    }
+
     func fermerCarte() { arrivee.fermer() }
 
     func dire(_ texte: String, annuler: (() -> Void)? = nil) {

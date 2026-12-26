@@ -8,7 +8,7 @@ sortie=build/rendu; mkdir -p "$sortie"; temporaire=$(mktemp -d)
 swiftc Tests/Rendu/souris.swift -o build/souris
 domaine=io.github.rnj-t.captures; volume=/Volumes/CapturesEssai
 images="$HOME/Pictures/Captures"; attente="$HOME/Pictures/Captures en attente"
-defaults delete $domaine dossier 2>/dev/null || true
+defaults delete $domaine dossier 2>/dev/null || true; defaults delete $domaine airdropProposee 2>/dev/null || true
 echouer() { echo "$1" >&2; exit 1; }
 # Le dossier peut ne pas encore exister.
 compter() { { find "$1" -name '*.png' 2>/dev/null || true; } | wc -l | tr -d ' '; }
@@ -27,15 +27,21 @@ question || echouer "La question du dossier est absente ($(build/souris taille "
 build/souris nommer "$app" "Modifier le dossier"; sleep 1.5; screencapture -x "$sortie/dossier-selecteur.png"
 if question; then echouer "Le panneau cache le sélecteur"; fi
 build/souris echap; sleep 1; question || echouer "Annuler n'a pas ramené la question"
-build/souris nommer "$app" "Continuer"; sleep 1
+build/souris nommer "$app" "Continuer"; sleep 1.5
 if question; then echouer "La question est restée ouverte"; fi
 [ -d "$images" ] || echouer "Le dossier n'a pas été créé"
 [ "$(defaults read $domaine dossier)" = "$images/" ] || echouer "Dossier enregistré : $(defaults read $domaine dossier)"
+screencapture -x "$sortie/airdrop-activer.png"
+build/souris taille "$app" | grep -q '^380x' || echouer "La réception AirDrop n'est pas proposée"
+build/souris nommer "$app" "Plus tard"; sleep 1
+if build/souris taille "$app" | grep -q '^380x'; then echouer "« Plus tard » n'a pas fermé la proposition"; fi
+if defaults read $domaine airdropDepuis >/dev/null 2>&1; then echouer "« Plus tard » a activé la réception"; fi
 quitter
 echo "Premier lancement : sélecteur annulé, Images/Captures gardé et créé"
 
 lancer -autorisationExpliquee NO
 if question; then echouer "La question revient au second lancement"; fi
+if build/souris taille "$app" | grep -q '^380x'; then echouer "AirDrop est proposé une seconde fois"; fi
 capturer; contient "$images" $((avant + 1)) "Après un redémarrage"
 quitter
 echo "Second lancement : pas de question, la capture arrive dans le dossier"

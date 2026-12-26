@@ -6,8 +6,13 @@ final class Delegue: NSObject, NSApplicationDelegate {
     private let miseAJour = MiseAJour()
     private let autorisation = Autorisation()
     private lazy var explication = AutorisationControleur(autorisation: autorisation)
-    private lazy var premierLancement = PremierLancementControleur(modele: modele) { [weak self] in
+    private let reception = Reception()
+    private lazy var activation: ActivationControleur = ActivationControleur(reception: reception) { [weak self] in
         self?.explication.ouvrirAuPremierLancement()
+    }
+    private lazy var premierLancement: PremierLancementControleur = PremierLancementControleur(modele: modele) { [weak self] in
+        guard let self else { return }
+        activation.ouvrir(dejaUtilisee: autorisation.dejaExpliquee)
     }
     private lazy var capture: Capture = Capture(
         dossier: { [modele] in modele.dossier }, autorisation: autorisation, expliquer: { [weak self] in self?.explication.ouvrir() },
@@ -26,12 +31,13 @@ final class Delegue: NSObject, NSApplicationDelegate {
         }
     )
     private lazy var reglages: ReglagesControleur = ReglagesControleur(
-        modele: modele, miseAJour: miseAJour, raccourci: raccourci,
+        modele: modele, miseAJour: miseAJour, raccourci: raccourci, reception: reception,
         desinstaller: { [weak self] in self?.desinstallation.ouvrir() }
     )
     private lazy var desinstallation: DesinstallationControleur = DesinstallationControleur(modele: modele) { [weak self] in
         self?.raccourci.desactiver()
         self?.miseAJour.arreter()
+        self?.reception.arreter()
         self?.capsule?.retirer()
     }
     private lazy var raccourci: Raccourci = Raccourci(.capture, combinaison: Preferences.partagees.raccourci) { [weak self] in
@@ -49,7 +55,7 @@ final class Delegue: NSObject, NSApplicationDelegate {
         )
         miseAJour.peutRedemarrer = { [weak self] in
             guard let self else { return false }
-            return capsule?.estAuRepos == true && !explication.estOuvert && !premierLancement.estOuvert && capture.estAuRepos
+            return capsule?.estAuRepos == true && !explication.estOuvert && !activation.estOuvert && !reception.enCours && !premierLancement.estOuvert && capture.estAuRepos
                 && !modele.enDeplacement && !reglages.estOccupe && !desinstallation.estOuverte
         }
         raccourci.activer()
@@ -60,7 +66,15 @@ final class Delegue: NSObject, NSApplicationDelegate {
         modele.disqueParti = { [weak self] in
             self?.capsule?.dire("Disque débranché : captures en attente dans Images")
         }
+        reception.destination = { [modele] in modele.dossier }
+        reception.peutRanger = { [weak self] in
+            guard let self else { return false }
+            return !modele.enDeplacement && capture.estAuRepos && !desinstallation.estOuverte
+        }
+        reception.annoncer = { [weak self] recues in self?.capsule?.annoncer(recues) }
+        reception.echouer = { [weak self] in self?.capsule?.dire("Images AirDrop restées dans Téléchargements") }
         modele.actualiser()
+        Task { await reception.demarrer() }
         premierLancement.ouvrir(dejaUtilisee: autorisation.dejaExpliquee)
         miseAJour.demarrer()
     }

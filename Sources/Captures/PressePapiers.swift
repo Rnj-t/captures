@@ -1,18 +1,21 @@
 import AppKit
+import CapturesCoeur
+import UniformTypeIdentifiers
 
 /// Copie des captures vers les autres apps.
 @MainActor
 enum PressePapiers {
-    /// Une capture est copiée comme image ; plusieurs, comme fichiers.
+    /// Une capture est copiée comme image ; plusieurs, comme fichiers. Une photo HEIC l'est toujours en JPEG.
     static func copier(_ urls: [URL]) async throws {
         let general = NSPasteboard.general
         if urls.count == 1 {
-            let (donnees, png) = try await lire(urls[0])
+            let (donnees, type) = try await lire(urls[0])
             general.clearContents()
-            guard general.setData(donnees, forType: png ? .png : .tiff) else { throw CocoaError(.fileReadUnknown) }
+            guard general.setData(donnees, forType: type) else { throw CocoaError(.fileReadUnknown) }
         } else {
+            let fichiers = try await preparer(urls)
             general.clearContents()
-            guard general.writeObjects(urls.map { $0 as NSURL }) else { throw CocoaError(.fileReadUnknown) }
+            guard general.writeObjects(fichiers.map { $0 as NSURL }) else { throw CocoaError(.fileReadUnknown) }
         }
     }
 
@@ -22,12 +25,21 @@ enum PressePapiers {
     }
 
     @concurrent
-    private nonisolated static func lire(_ url: URL) async throws -> (donnees: Data, png: Bool) {
-        if url.pathExtension.lowercased() == "png" { return (try Data(contentsOf: url), true) }
+    private nonisolated static func lire(_ url: URL) async throws -> (donnees: Data, type: NSPasteboard.PasteboardType) {
+        let jpeg = NSPasteboard.PasteboardType(UTType.jpeg.identifier)
+        if CopieJPEG.concerne(url) { return (try CopieJPEG.donnees(url), jpeg) }
+        switch url.pathExtension.lowercased() {
+        case "png": return (try Data(contentsOf: url), .png)
+        case "jpg", "jpeg": return (try Data(contentsOf: url), jpeg)
+        default: break
+        }
         // Les autres formats passent en TIFF, que toutes les apps savent coller.
         guard let image = NSImage(contentsOf: url)?.tiffRepresentation else { throw CocoaError(.fileReadCorruptFile) }
-        return (image, false)
+        return (image, .tiff)
     }
+
+    @concurrent
+    private nonisolated static func preparer(_ urls: [URL]) async throws -> [URL] { try CopieJPEG.fichiers(urls) }
 }
 
 /// Le journal ne reçoit que le code de l'erreur : son texte peut contenir le nom du fichier.

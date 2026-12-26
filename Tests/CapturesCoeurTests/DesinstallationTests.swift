@@ -30,7 +30,9 @@ struct DesinstallationTests {
     @Test func nEffaceQueLesTraces() throws {
         let bibliotheque = try temporaire()
         defer { try? FileManager.default.removeItem(at: bibliotheque) }
-        let traces = Desinstallation.Traces(bibliotheque: bibliotheque, identifiant: "essai")
+        let traces = Desinstallation.Traces(
+            bibliotheque: bibliotheque, identifiant: "essai", copies: bibliotheque.appending(path: "Captures-copie")
+        )
         let certificat = bibliotheque.appending(path: "Application Support/Captures-signature", directoryHint: .isDirectory)
         for dossier in traces.toutes + [certificat] {
             try FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)

@@ -44,27 +44,34 @@ Aucune dépendance externe n'est prévue.
 
 - L'épingle est une marque posée sur l'image elle-même (attribut étendu `io.github.rnj-t.captures.epinglee`). Elle suit l'image renommée ou déplacée, sans index à tenir à jour. Certains services de synchronisation peuvent la perdre.
 
+- Une image reçue par AirDrop est reconnue à la marque de macOS (`com.apple.quarantine`, qui cite `sharingd`). L'app surveille Téléchargements par événements, attend une seconde sans changement, puis déplace l'envoi. Elle regarde encore pendant 5 secondes après un événement, car la marque peut être posée après la création du fichier. Elle pose sur chaque image `io.github.rnj-t.captures.recue`, avec l'heure d'arrivée : le plateau s'en sert comme date.
+
 Fichiers créés hors du dossier des captures, à supprimer à la désinstallation :
 
 - `~/Library/Preferences/io.github.rnj-t.captures.plist` : les réglages ;
 - `~/Library/Application Support/Captures` : les mises à jour téléchargées et `textes.json`, le texte lu dans les images. Lui seul contient des données privées : il n'est lisible que par l'utilisateur, n'est pas sauvegardé et oublie les images supprimées à la prochaine ouverture du plateau ;
 - `~/Library/Logs/Captures.log` : le journal ;
+- `Captures-copie`, dans le dossier temporaire : les photos HEIC copiées en JPEG avec d'autres images. Remplacé à la copie suivante ;
 - `Captures en attente`, dans Images : des captures, seulement si un disque externe est débranché. À traiter comme les autres captures, selon le choix de les garder ou non.
 
 La liste est tenue dans `Desinstallation.Traces`, avec les dossiers que macOS peut créer au nom de l'app (caches et état des fenêtres). `Captures-signature` n'y est pas.
 
 Ordre de la désinstallation : captures, ouverture à la connexion (`SMAppService.mainApp.unregister()`), autorisations (`tccutil reset All`), fichiers, puis l'app elle-même. Un court script attend la fermeture de l'app pour retirer ce que macOS aurait réécrit entre-temps.
 
+Le désinstalleur séparé est le même programme, dans une app à part qui porte la clé `DesinstalleurSepare`. Il garde l'identifiant de Captures : `tccutil` refuse un identifiant que macOS ne connaît plus. Si l'app est encore installée, il renvoie vers ses réglages.
+
 ## Livraison
 
 La méthode vient de [Presse-papiers](https://github.com/Rnj-t/presse-papiers-macos).
 
 1. Chaque envoi sur une branche est testé, construit et essayé sur une machine macOS de GitHub.
-2. Chaque envoi sur `main` publie en plus une version numérotée, comme `v0.1.0-57`.
+2. Chaque envoi sur `main` publie en plus une version numérotée, comme `v0.1.0-57`, avec `Captures.dmg` pour installer et `Captures.zip` pour les mises à jour.
 3. L'app installée cherche une nouvelle version environ toutes les six heures. macOS choisit le moment, sans minuteur dans l'app.
 4. Elle vérifie l'empreinte et la signature du fichier, se ferme, est remplacée, puis se relance. Si la nouvelle version ne démarre pas, l'ancienne est remise en place.
 
 Pour publier, il faut une seule fois lancer `scripts/creer-certificat.sh` sur un Mac, puis coller le résultat dans le secret `CERTIFICAT` de l'environnement GitHub « publication », réservé à `main`. Sans ce secret, rien n'est publié.
+
+Le Finder met en page la fenêtre de l'image disque : il impose une seule taille d'icône et n'offre pas de verre. Le fond est dessiné par `Ressources/fond-installation.swift`, et les places des icônes sont dans `scripts/image-disque.sh`.
 
 ## Signature
 

@@ -2,7 +2,7 @@
 
 Une petite app macOS pour prendre, ranger et retrouver ses captures d'écran, dans une interface flottante en Liquid Glass.
 
-> **État : début du développement.** La capture fonctionne, une carte confirme chaque image, et un plateau les range par jour, une recherche les retrouve par leurs mots et un aperçu les montre en grand. AirDrop et la désinstallation restent à venir.
+> **État : début du développement.** La capture fonctionne, une carte confirme chaque image, et un plateau les range par jour, une recherche les retrouve par leurs mots et un aperçu les montre en grand. La désinstallation retire tout ce que l'app a créé. Les images reçues par AirDrop peuvent rejoindre vos captures.
 
 ## Ce que l'app fera
 
@@ -18,7 +18,7 @@ Le texte des images est lu sur le Mac, sans envoi en ligne.
 
 Il faut macOS 26 ou plus récent. Xcode n'est pas nécessaire.
 
-1. Téléchargez `Captures.zip` dans la [dernière version](https://github.com/Rnj-t/captures/releases/latest), ouvrez-le et placez l'app dans Applications.
+1. Téléchargez `Captures.dmg` dans la [dernière version](https://github.com/Rnj-t/captures/releases/latest), ouvrez-le et glissez Captures dans Applications.
 2. Au premier lancement, macOS bloque l'app, car elle n'est pas contrôlée par Apple. Pour l'ouvrir : Réglages Système > Confidentialité et sécurité > « Ouvrir quand même ».
 
 L'app se met ensuite à jour toute seule, quand elle ne sert pas. C'est sa seule connexion : elle interroge GitHub et n'envoie aucune de vos données.
@@ -26,6 +26,8 @@ L'app se met ensuite à jour toute seule, quand elle ne sert pas. C'est sa seule
 ## Désinstaller
 
 Clic droit sur la capsule, « Réglages », puis « Désinstaller… ». L'app retire ses fichiers, ses autorisations et elle-même, et vous laisse garder ou supprimer vos captures.
+
+Si vous avez déjà jeté l'app à la corbeille, ouvrez « Désinstaller Captures », fourni dans `Captures.dmg` : il retire ce qui est resté. macOS le bloque à la première ouverture, comme l'app.
 
 ## Construire soi-même
 
