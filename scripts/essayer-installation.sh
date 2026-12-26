@@ -49,7 +49,14 @@ sombre false
 cp build/images/"$(ls build/images | grep png | head -1)" "$images/Capture 2026-12-21 à 10.00.00.png"
 defaults write $domaine dossier "$images/"; defaults write $domaine teinte violet; defaults write $domaine autorisationExpliquee -bool YES
 rm -rf "$installee"; ditto build/Captures.app "$installee"; touch "$installee/ancienne"
-osascript -e 'with timeout of 60 seconds' -e 'tell application "Finder" to duplicate file "Captures.app" of disk "Installer Captures" to folder "Applications" of startup disk with replacing' -e 'end timeout' >/dev/null
+copier() { osascript -e 'with timeout of 60 seconds' -e "tell application \"Finder\" to duplicate file \"Captures.app\" of disk \"Installer Captures\" to folder \"Applications\" of startup disk $1" -e 'end timeout' >/dev/null; }
+if ! copier "with replacing"; then
+  # De quoi comprendre : le Finder refuse-t-il de remplacer, ou de copier ?
+  ls -ldeO@ "$installee" /Applications; ls /Volumes; pgrep -fl "Captures.app" || true
+  screencapture -x "$sortie/installation-refus.png"; rm -rf "$installee"
+  if copier ""; then echo "Copie sans remplacement : réussie"; else echo "Copie sans remplacement : refusée aussi"; fi
+  echouer "Le Finder n'a pas remplacé l'ancienne app"
+fi
 [ ! -e "$installee/ancienne" ] || echouer "L'ancienne app n'a pas été remplacée"
 codesign --verify --strict "$installee"
 exigence() { codesign -d -r- "$1" 2>/dev/null; }
