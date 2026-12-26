@@ -11,11 +11,12 @@ public enum Desinstallation {
         public var toutes: [URL] { index + reglages }
 
         /// `Captures-signature`, qui contient le certificat de publication, n'en fait volontairement pas partie.
-        public init(bibliotheque: URL, identifiant: String) {
+        /// `copies` : images préparées pour le presse-papiers.
+        public init(bibliotheque: URL, identifiant: String, copies: URL = CopieJPEG.dossier) {
             index = [
                 "Application Support/Captures", "Caches/\(identifiant)", "HTTPStorages/\(identifiant)",
                 "Saved Application State/\(identifiant).savedState",
-            ].map { bibliotheque.appending(path: $0) }
+            ].map { bibliotheque.appending(path: $0) } + [copies]
             reglages = ["Preferences/\(identifiant).plist", "Logs/Captures.log"].map { bibliotheque.appending(path: $0) }
         }
     }

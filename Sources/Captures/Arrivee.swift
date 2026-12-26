@@ -7,18 +7,50 @@ import SwiftUI
 @MainActor
 @Observable
 final class Arrivee {
-    let vignette: Vignette
-    let carte: Carte
+    let vignettes: [Vignette]
+    var vignette: Vignette { vignettes[0] }
+    /// Place de l'image dans la carte, et taille de la carte.
+    let image: CGSize
+    let taille: CGSize
+    /// Images reçues par AirDrop. Vide pour une capture.
+    let recues: [AirDrop.Recue]
     let passage = Passage()
     /// Vrai si la copie automatique l'a déjà placée dans le presse-papiers.
     let copiee: Bool
     fileprivate(set) var epinglee: Bool
+    /// Vrai après un clic sur « Copier », dans la carte des images reçues.
+    fileprivate(set) var copieFaite = false
 
     init(vignette: Vignette, carte: Carte, copiee: Bool) {
         self.copiee = copiee
-        self.vignette = vignette
-        self.carte = carte
+        vignettes = [vignette]
+        image = carte.image
+        taille = carte.taille
+        recues = []
         epinglee = Epingle.lire(vignette.id)
+    }
+
+    init(recues: [AirDrop.Recue], vignettes: [Vignette]) {
+        self.recues = recues
+        self.vignettes = vignettes
+        let mesures = Carte.recues(recues.count)
+        taille = mesures.taille
+        image = mesures.image
+        copiee = false
+        epinglee = false
+    }
+
+    var annonce: String {
+        if recues.isEmpty { return copiee ? "Capture enregistrée et copiée" : "Capture enregistrée" }
+        return titre
+    }
+
+    var titre: String { recues.count > 1 ? "\(recues.count) images reçues par AirDrop" : "Image reçue par AirDrop" }
+
+    var detail: String {
+        let photos = recues.count(where: { CopieJPEG.concerne($0.url) })
+        guard copieFaite, photos > 0 else { return recues.count > 1 ? "Rangées dans Captures" : "Rangée dans Captures" }
+        return photos > 1 ? "Photos HEIC copiées en JPEG" : "Photo HEIC copiée en JPEG"
     }
 }
 
@@ -69,6 +101,32 @@ final class ArriveeControleur {
         }
     }
 
+    /// Montre les images reçues par AirDrop. La suite d'un même envoi rejoint la carte encore ouverte.
+    func montrer(_ nouvelles: [AirDrop.Recue], preparer: @escaping () -> () -> Void) {
+        var recues = nouvelles
+        if let ouvertes = ouverte?.arrivee.recues, let derniere = ouvertes.last, let premiere = nouvelles.first,
+           premiere.heure.timeIntervalSince(derniere.heure) <= Self.memeEnvoi { recues = ouvertes + nouvelles }
+        fermer()
+        lecture = Task { [weak self] in
+            let vignettes = await Self.lire(recues)
+            guard !vignettes.isEmpty, !Task.isCancelled, let self else { return }
+            let apres = preparer()
+            ouvrir(Arrivee(recues: recues, vignettes: vignettes))
+            apres()
+        }
+    }
+
+    /// Écart, en secondes, entre deux images d'un même envoi.
+    private static let memeEnvoi: TimeInterval = 10
+
+    @concurrent
+    private nonisolated static func lire(_ recues: [AirDrop.Recue]) async -> [Vignette] {
+        let place = Carte.recues(recues.count).image
+        return recues.prefix(3).compactMap { recue in
+            Vignette.pixels(recue.url).flatMap { Vignette(recue.url, cote: Vignette.cote(pixels: $0, remplir: place)) }
+        }
+    }
+
     @concurrent
     private nonisolated static func lire(_ url: URL) async -> (Vignette, Carte)? {
         guard let pixels = Vignette.pixels(url) else { return nil }
@@ -84,7 +142,8 @@ final class ArriveeControleur {
             epingler: { [weak self] in self?.epingler() },
             supprimer: { [weak self] in self?.supprimer() },
             copier: { [weak self] in self?.copier() },
-            glisser: { [weak self] debut in self?.glisser(debut) }
+            glisser: { [weak self] debut in self?.glisser(debut) },
+            rendre: { [weak self] in self?.rendre() }
         ), survol: Survol { [weak self] dessus in self?.survoler(dessus) })
         ouverte = (arrivee, panneau)
         deployee = false
@@ -98,7 +157,7 @@ final class ArriveeControleur {
             replacer()
         }
         echap.activer()
-        annoncerVoiceOver(arrivee.copiee ? "Capture enregistrée et copiée" : "Capture enregistrée", depuis: panneau)
+        annoncerVoiceOver(arrivee.annonce, depuis: panneau)
         programmer(Self.delai)
     }
 
@@ -110,13 +169,13 @@ final class ArriveeControleur {
         attente?.cancel()
         finition?.cancel()
         echap.desactiver()
-        if sortie == .rangee { panneau.placer(cadres(arrivee.carte.taille).etendu) }
+        if sortie == .rangee { panneau.placer(cadres(arrivee.taille).etendu) }
         arrivee.passage.quitter(sortie, panneau: panneau, termine: termine)
     }
 
     func replacer() {
         guard let ouverte else { return }
-        let cadres = cadres(ouverte.arrivee.carte.taille)
+        let cadres = cadres(ouverte.arrivee.taille)
         ouverte.panneau.placer(deployee ? cadres.carte : cadres.etendu)
     }
 
@@ -124,7 +183,7 @@ final class ArriveeControleur {
 
     private var sourisDessus: Bool {
         guard let ouverte else { return false }
-        return cadres(ouverte.arrivee.carte.taille).carte.contains(NSEvent.mouseLocation)
+        return cadres(ouverte.arrivee.taille).carte.contains(NSEvent.mouseLocation)
     }
 
     private func programmer(_ delai: Duration) {
@@ -183,15 +242,37 @@ final class ArriveeControleur {
     }
 
     private func copier() {
-        guard let url = ouverte?.arrivee.vignette.id else { return }
+        guard let arrivee = ouverte?.arrivee else { return }
+        let recues = arrivee.recues.map(\.url)
         Task {
             do {
-                try await PressePapiers.copier([url])
-                dire("Capture copiée", nil)
+                try await PressePapiers.copier(recues.isEmpty ? [arrivee.vignette.id] : recues)
+                // La carte des images reçues le confirme elle-même.
+                if recues.isEmpty { dire("Capture copiée", nil) } else { arrivee.copieFaite = true }
             } catch {
                 echouer("copie", "Impossible de copier la capture", error)
             }
         }
+    }
+
+    /// Remet les images reçues dans Téléchargements.
+    private func rendre() {
+        guard let recues = ouverte?.arrivee.recues else { return }
+        fermer(.effacee)
+        dire(Self.rendre(recues), nil)
+    }
+
+    /// Renvoie le message à afficher.
+    static func rendre(_ recues: [AirDrop.Recue]) -> String {
+        var rendues = 0
+        for recue in recues {
+            do {
+                try recue.rendre()
+                rendues += 1
+            } catch { journaliser("annulation AirDrop", error) }
+        }
+        if rendues < recues.count { return "\(rendues) sur \(recues.count) remises dans Téléchargements" }
+        return rendues > 1 ? "\(rendues) images remises dans Téléchargements" : "Image remise dans Téléchargements"
     }
 
     private func echouer(_ action: String, _ texte: String, _ erreur: any Error) {
@@ -211,14 +292,29 @@ private struct ArriveeVue: View {
     let supprimer: () -> Void
     let copier: () -> Void
     let glisser: (Bool) -> Void
+    let rendre: () -> Void
     @Environment(\.colorScheme) private var apparence
 
     private var capsule: UnitPoint {
-        let hauteur = arrivee.carte.taille.height
+        let hauteur = arrivee.taille.height
         return UnitPoint(x: coin.estAGauche ? 0.2 : 0.8, y: coin.estEnHaut ? -40 / hauteur : 1 + 40 / hauteur)
     }
 
     var body: some View {
+        Group { if arrivee.recues.isEmpty { capture } else { recues } }
+        .frame(width: arrivee.taille.width, height: arrivee.taille.height)
+        .glassEffect(.teinte(apparence), in: .rect(cornerRadius: arrivee.recues.isEmpty ? 28 : 30))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(arrivee.recues.isEmpty ? "Nouvelle capture enregistrée" : arrivee.titre)
+        .passage(arrivee.passage, capsule: capsule, enHaut: coin.estEnHaut)
+        .padding(Mesures.ombre)
+        // Pendant les animations, la fenêtre va jusqu'à la capsule : la carte reste du côté opposé.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: Alignment(
+            horizontal: coin.estAGauche ? .leading : .trailing, vertical: coin.estEnHaut ? .bottom : .top
+        ))
+    }
+
+    private var capture: some View {
         VStack(spacing: Carte.ecart) {
             image
             HStack(spacing: 0) {
@@ -237,46 +333,98 @@ private struct ArriveeVue: View {
             }
         }
         .padding(Carte.bord)
-        .frame(width: arrivee.carte.taille.width, height: arrivee.carte.taille.height)
-        .glassEffect(.teinte(apparence), in: .rect(cornerRadius: 28))
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Nouvelle capture enregistrée")
-        .passage(arrivee.passage, capsule: capsule, enHaut: coin.estEnHaut)
-        .padding(Mesures.ombre)
-        // Pendant les animations, la fenêtre va jusqu'à la capsule : la carte reste du côté opposé.
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: Alignment(
-            horizontal: coin.estAGauche ? .leading : .trailing, vertical: coin.estEnHaut ? .bottom : .top
-        ))
+    }
+
+    // MARK: Images reçues par AirDrop
+
+    private var recues: some View {
+        VStack(spacing: 14) {
+            if arrivee.recues.count == 1 { image } else { eventail }
+            HStack(spacing: 12) {
+                IconeAirDrop(cote: 34)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(arrivee.titre).font(.system(size: 16, weight: .semibold))
+                    Text(arrivee.detail).font(.system(size: 14)).foregroundStyle(.secondary)
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 6)
+            .accessibilityElement(children: .combine)
+            HStack(spacing: 8) {
+                boutonLarge("Annuler", accent: false, action: rendre)
+                    .accessibilityLabel("Annuler, remettre dans Téléchargements")
+                boutonLarge(arrivee.copieFaite ? (arrivee.recues.count > 1 ? "Copiées" : "Copiée") : "Copier", accent: true, action: copier)
+            }
+            .padding(.horizontal, 4)
+        }
+        .padding(12)
+    }
+
+    private var eventail: some View {
+        HStack(spacing: -8) {
+            ForEach(Array(arrivee.vignettes.enumerated()), id: \.offset) { rang, vignette in
+                Image(decorative: vignette.image, scale: 2)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: arrivee.image.width, height: arrivee.image.height)
+                    .clipShape(.rect(cornerRadius: 12))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white, lineWidth: 2))
+                    .shadow(color: .black.opacity(0.3), radius: 7, y: 5)
+                    .rotationEffect(.degrees([-6, 1, 7][rang]))
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 150)
+        .overlay(alignment: .topLeading) { croix }
+    }
+
+    private func boutonLarge(_ titre: String, accent: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(titre)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(accent ? Color.white : Color.primary)
+                .frame(maxWidth: .infinity)
+                .frame(height: 48)
+                .background(accent ? Color.accentColor : Color.primary.opacity(0.09), in: .capsule)
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
     }
 
     private var image: some View {
         Image(decorative: arrivee.vignette.image, scale: 2)
             .resizable()
             .scaledToFill()
-            .frame(width: arrivee.carte.image.width, height: arrivee.carte.image.height)
+            .frame(width: arrivee.image.width, height: arrivee.image.height)
             .clipShape(.rect(cornerRadius: 20))
             .overlay {
                 PoigneeImage(
-                    url: arrivee.vignette.id, apercu: arrivee.vignette.image, nom: "Ouvrir la capture",
+                    url: arrivee.vignette.id, apercu: arrivee.vignette.image, nom: arrivee.recues.isEmpty ? "Ouvrir la capture" : "Ouvrir l'image",
                     ouvrir: ouvrir, glisser: glisser
                 )
                     .help("Ouvrir, ou glisser vers une autre app")
             }
-            .overlay(alignment: .topLeading) {
-                Button(action: fermer) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 28, height: 28)
-                        .background(Color(red: 0.06, green: 0.11, blue: 0.14).opacity(0.62), in: .circle)
-                        .overlay(Circle().strokeBorder(.white.opacity(0.35)))
-                        .frame(width: Mesures.bouton, height: Mesures.bouton)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .help("Fermer (Échap)")
-                .accessibilityLabel("Fermer l'aperçu, la capture est gardée")
-            }
+            .overlay(alignment: .topLeading) { croix }
+    }
+
+    private var croix: some View {
+        Button(action: fermer) {
+            Image(systemName: "xmark")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 28, height: 28)
+                .background(Color(red: 0.06, green: 0.11, blue: 0.14).opacity(0.62), in: .circle)
+                .overlay(Circle().strokeBorder(.white.opacity(0.35)))
+                .frame(width: Mesures.bouton, height: Mesures.bouton)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .help("Fermer (Échap)")
+        .accessibilityLabel(arrivee.recues.isEmpty
+            ? "Fermer l'aperçu, la capture est gardée"
+            : arrivee.recues.count > 1 ? "Fermer, les images sont gardées" : "Fermer, l'image est gardée")
     }
 
     private func bouton(_ nom: String, icone: String, action: @escaping () -> Void) -> some View {

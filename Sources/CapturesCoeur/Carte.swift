@@ -23,6 +23,13 @@ public struct Carte: Equatable, Sendable {
         CGSize(width: Self.largeur, height: Self.bord + image.height + Self.ecart + Self.bouton + Self.bord)
     }
 
+    /// Carte des images reçues par AirDrop. Seule, l'image est montrée en grand ; à plusieurs, en éventail.
+    public static func recues(_ nombre: Int) -> (taille: CGSize, image: CGSize) {
+        nombre == 1
+            ? (CGSize(width: 316, height: 388), CGSize(width: 292, height: 236))
+            : (CGSize(width: 316, height: 304), CGSize(width: 88, height: 118))
+    }
+
     /// Plus grand côté de la vignette à décoder pour remplir l'image.
     public func cote(pixels: CGSize) -> Int { Vignette.cote(pixels: pixels, remplir: image) }
 }

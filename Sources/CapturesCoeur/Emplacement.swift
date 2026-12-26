@@ -59,7 +59,8 @@ public enum Emplacement {
         return restees
     }
 
-    private static func libre(_ fichier: String, dans dossier: URL) -> URL {
+    /// Adresse encore libre pour ce fichier : « Photo 2.png » si « Photo.png » existe.
+    static func libre(_ fichier: String, dans dossier: URL) -> URL {
         let souhaite = dossier.appending(path: fichier)
         var url = souhaite, rang = 2
         while FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) {

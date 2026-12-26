@@ -29,7 +29,8 @@ public struct Inventaire: Equatable, Sendable {
                   infos.isRegularFile == true,
                   infos.contentType?.conforms(to: .image) == true
             else { return nil }
-            let date = infos.creationDate ?? .distantPast
+            // Une photo reçue par AirDrop se range à sa date d'arrivée, et non à celle de la prise de vue.
+            let date = AirDrop.rangee(url) ?? infos.creationDate ?? .distantPast
             return (url, date, infos.contentModificationDate ?? date)
         }.sorted { $0.date > $1.date }
     }

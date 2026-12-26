@@ -18,7 +18,10 @@ Décisions prises le 25 décembre 2026.
 | Disque débranché | Les captures vont dans « Captures en attente », dans Images, et rejoignent le disque à son retour. L’app le dit au débranchement | CAP-13 |
 | Changer de dossier | L’app propose de déplacer les captures ou de les laisser en place. Aucun fichier n’est remplacé | CAP-17 |
 | Copie automatique | Réglable, désactivée au départ, jamais pour AirDrop | CAP-12 |
-| AirDrop | Les images reçues de l'iPhone rejoignent les captures | CAP-15, CAP-16 |
+| AirDrop | Les images reçues de l'iPhone rejoignent les captures, une fois la réception activée, au premier lancement ou dans les réglages | CAP-15, CAP-16 |
+| AirDrop, images concernées | Seulement celles reçues après l'activation. Une image remise dans Téléchargements n'est pas reprise | CAP-16 |
+| AirDrop, date | Une photo se range à sa date d'arrivée, et non à celle de la prise de vue | CAP-16 |
+| AirDrop, plateau ou aperçu ouvert | Un message avec « Annuler » remplace la carte | CAP-16 |
 | Photos HEIC | Original conservé, copie en JPEG | CAP-16 |
 | Apparence | Auto (suit le Mac), Clair ou Sombre | CAP-18 |
 | Teinte du verre | Aucune au départ ; six couleurs au choix, à intensité limitée | CAP-26 |

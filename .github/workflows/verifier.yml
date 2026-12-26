@@ -41,7 +41,7 @@ jobs:
         run: |
           scripts/rendu.sh plateau image clic
           scripts/rendu.sh glisser image glisser
-          scripts/rendu.sh autorisation image rien -autorisationExpliquee NO -essaiSansAutorisation YES
+          scripts/rendu.sh autorisation image rien -autorisationExpliquee NO -airdropProposee YES -essaiSansAutorisation YES
       - name: Essayer la recherche
         run: scripts/essayer-recherche.sh
       # Mesurée même si l'essai précédent échoue.
@@ -58,6 +58,8 @@ jobs:
         run: scripts/essayer-plateau.sh
       - name: Essayer l'aperçu
         run: scripts/essayer-apercu.sh
+      - name: Essayer la réception AirDrop
+        run: scripts/essayer-airdrop.sh
       - name: Essayer les réglages
         run: scripts/essayer-reglages.sh
       - name: Essayer le choix du dossier

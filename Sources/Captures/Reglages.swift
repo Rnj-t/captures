@@ -101,12 +101,14 @@ final class ReglagesControleur: NSObject, NSWindowDelegate {
     private let miseAJour: MiseAJour
     private let connexion = Connexion()
     private let ecoute: EcouteRaccourci
+    private let reception: Reception
     private let desinstaller: () -> Void
     private(set) var fenetre: NSWindow?
     /// Vrai quand un redémarrage ferait perdre un choix en cours.
     var estOccupe: Bool { ecoute.active || fenetre?.attachedSheet != nil }
 
-    init(modele: Modele, miseAJour: MiseAJour, raccourci: Raccourci, desinstaller: @escaping () -> Void) {
+    init(modele: Modele, miseAJour: MiseAJour, raccourci: Raccourci, reception: Reception, desinstaller: @escaping () -> Void) {
+        self.reception = reception
         self.desinstaller = desinstaller
         self.modele = modele
         self.miseAJour = miseAJour
@@ -117,7 +119,7 @@ final class ReglagesControleur: NSObject, NSWindowDelegate {
         connexion.relire()
         if fenetre == nil {
             let nouvelle = FenetreReglages(contentViewController: NSHostingController(rootView: ReglagesVue(
-                modele: modele, miseAJour: miseAJour, connexion: connexion, ecoute: ecoute,
+                modele: modele, miseAJour: miseAJour, connexion: connexion, ecoute: ecoute, reception: reception,
                 changerDossier: { [weak self] in self?.changerDossier() },
                 desinstaller: { [weak self] in
                     guard let self, !self.modele.enDeplacement else { return }
@@ -138,7 +140,10 @@ final class ReglagesControleur: NSObject, NSWindowDelegate {
     }
 
     /// L'accord a pu être donné entre-temps dans Réglages Système.
-    func windowDidBecomeKey(_ notification: Notification) { connexion.relire() }
+    func windowDidBecomeKey(_ notification: Notification) {
+        connexion.relire()
+        if reception.refusee { Task { await reception.demarrer() } }
+    }
 
     /// Sans le clavier, l'écoute ne recevrait plus rien et l'ancien raccourci resterait coupé.
     func windowDidResignKey(_ notification: Notification) { ecoute.arreter() }
@@ -212,6 +217,7 @@ private struct ReglagesVue: View {
     let miseAJour: MiseAJour
     let connexion: Connexion
     let ecoute: EcouteRaccourci
+    let reception: Reception
     let changerDossier: () -> Void
     let desinstaller: () -> Void
     @Bindable var preferences = Preferences.partagees
@@ -262,6 +268,19 @@ private struct ReglagesVue: View {
                         }
                     } else if connexion.echec {
                         Text("macOS a refusé ce changement.").foregroundStyle(.secondary)
+                    }
+                    Toggle(isOn: Binding(
+                        get: { reception.active },
+                        set: { oui in if oui { Task { await reception.activer() } } else { reception.desactiver() } }
+                    )) {
+                        Text("Recevoir les images de l'iPhone")
+                        Text("Celles reçues par AirDrop rejoignent vos captures.")
+                    }
+                    .accessibilityLabel("Recevoir les images de l'iPhone")
+                    if reception.refusee {
+                        LabeledContent("macOS bloque l'accès à Téléchargements.") {
+                            Button("Ouvrir Réglages Système") { Reception.ouvrirReglagesSysteme() }
+                        }
                     }
                 }
                 Section {
