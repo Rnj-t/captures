@@ -16,6 +16,11 @@ build/souris menu "$app" "$sortie/menu.png"; sleep 1.5
 screencapture -x "$sortie/reglages.png"
 ouverte || { echo "Réglages absents : $(build/souris taille "$app" | tr '\n' ' ')" >&2; exit 1; }
 echo "Réglages : ouverts par le clic droit"
+# Les cadres sont lus sans leur marge de 24 points de chaque côté.
+hauteur=$(build/souris taille "$app" | sed -n 's/^412x//p' | head -1)
+place=$(osascript -l JavaScript -e 'ObjC.import("AppKit"); Math.round($.NSScreen.mainScreen.visibleFrame.size.height)')
+[ $((hauteur + 48)) -le "$place" ] || { echo "Réglages plus hauts que l'écran : $((hauteur + 48)) points pour $place" >&2; exit 1; }
+echo "Réglages : $((hauteur + 48)) points de haut, pour $place disponibles"
 build/souris fermer; sleep 1
 if ouverte; then echo "Les réglages sont restés ouverts" >&2; exit 1; fi
 kill -0 $app
@@ -23,7 +28,7 @@ echo "Réglages : fermés avec ⌘W, l'app tourne toujours"
 
 # Les choix, puis leur effet après un redémarrage.
 domaine=io.github.rnj-t.captures
-oublier() { for cle in raccourciTouche raccourciModificateurs raccourciNom copieAutomatique teinte apparence; do defaults delete $domaine $cle 2>/dev/null || true; done; }
+oublier() { for cle in raccourciTouche raccourciModificateurs raccourciNom copieAutomatique teinte apparence deploiement; do defaults delete $domaine $cle 2>/dev/null || true; done; }
 trap 'screencapture -x "$sortie/reglages-fin.png" || true; kill $app 2>/dev/null || true; oublier' EXIT
 echouer() { echo "$1" >&2; exit 1; }
 garde() { local v; v=$(defaults read $domaine "$1" 2>/dev/null || echo absent); [ "$v" = "$2" ] || echouer "$1 : attendu $2, trouvé $v"; }
@@ -36,6 +41,14 @@ nommer "Modifier le raccourci"; build/souris k; sleep 0.5
 garde raccourciNom K; garde raccourciModificateurs 6144
 echo "Raccourci : ⌘K refusé, Échap garde l'ancien, ⌃⌥K accepté"
 nommer "Copier automatiquement"; garde copieAutomatique 1
+for choix in "En ligne:ligne:189x56" "En colonne:colonne:56x177" "Pastilles:pastilles:[0-9]+x104" "En ligne:ligne:189x56"; do
+  IFS=: read -r nom cle taille <<< "$choix"
+  nommer "$nom"; garde deploiement "$cle"; sleep 0.6
+  build/souris taille "$app" | grep -Eqx "$taille" || echouer "$nom : le bouton ne s'est pas développé ($(build/souris taille "$app" | tr '\n' ' '))"
+  screencapture -x "$sortie/reglages-$cle.png"; sleep 3
+  if build/souris taille "$app" | grep -Eqx "$taille"; then echouer "$nom : le bouton est resté développé"; fi
+done
+echo "Disposition du bouton + : choisie, montrée, puis refermée"
 nommer "Sombre"; garde apparence sombre
 nommer "Violet"; garde teinte violet
 sleep 0.5; screencapture -x "$sortie/reglages-choisis.png"
@@ -61,4 +74,5 @@ screencapture -x "$sortie/reglages-carte.png"
 osascript -e 'clipboard info' | grep -q PNGf || echouer "Copie automatique : presse-papiers sans image"
 build/souris raccourci; sleep 0.7; build/souris zone 100 120 320 240; sleep 2
 [ "$(find "$dossier" -name '*.png' | wc -l | tr -d ' ')" = 1 ] || echouer "L'ancien raccourci capture encore"
+garde deploiement ligne
 echo "Après un redémarrage : ⌃⌥K capture et copie, ⇧⌘2 ne fait plus rien"

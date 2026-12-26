@@ -32,6 +32,7 @@ final class Delegue: NSObject, NSApplicationDelegate {
     )
     private lazy var reglages: ReglagesControleur = ReglagesControleur(
         modele: modele, miseAJour: miseAJour, raccourci: raccourci, reception: reception,
+        montrerDeploiement: { [weak self] in self?.capsule?.montrerOptions() },
         desinstaller: { [weak self] in self?.desinstallation.ouvrir() }
     )
     private lazy var desinstallation: DesinstallationControleur = DesinstallationControleur(modele: modele) { [weak self] in
@@ -41,7 +42,7 @@ final class Delegue: NSObject, NSApplicationDelegate {
         self?.capsule?.retirer()
     }
     private lazy var raccourci: Raccourci = Raccourci(.capture, combinaison: Preferences.partagees.raccourci) { [weak self] in
-        self?.capturer()
+        self?.capturer(.zone)
     }
     private var capsule: CapsuleControleur?
 
@@ -49,7 +50,7 @@ final class Delegue: NSObject, NSApplicationDelegate {
         Preferences.partagees.apparence.appliquer()
         capsule = CapsuleControleur(
             modele: modele, miseAJour: miseAJour, autorisation: autorisation,
-            capturer: { [weak self] in self?.capturer() },
+            capturer: { [weak self] type in self?.capturer(type) },
             reglages: { [weak self] in self?.reglages.ouvrir() },
             occupe: { [weak self] in self?.capture.estAuRepos == false }
         )
@@ -94,10 +95,10 @@ final class Delegue: NSObject, NSApplicationDelegate {
         capture.finirAvant { sender.reply(toApplicationShouldTerminate: true) } ? .terminateLater : .terminateNow
     }
 
-    private func capturer() {
+    private func capturer(_ type: TypeCapture) {
         guard !desinstallation.estOuverte else { return }
         capsule?.fermerPlateau()
         capsule?.fermerCarte()
-        capture.viser()
+        capture.capturer(type)
     }
 }

@@ -17,6 +17,7 @@ build/decor "$PWD/build/images/1.png" & decor=$!
 sleep 2
 screencapture -x "$sortie/reference-ecran.png"
 screencapture -x -R400,340,320,240 "$sortie/reference-zone.png"
+screencapture -x -o -l"$(build/souris fenetre $decor)" "$sortie/reference-fenetre.png"
 build/Captures.app/Contents/MacOS/Captures -dossier "$dossier" -coin basDroite -autorisationExpliquee YES & app=$!
 trap 'screencapture -x "$sortie/capture-fin.png" || true; tail -5 "$HOME/Library/Logs/Captures.log" 2>/dev/null || true; kill $app $decor 2>/dev/null || true' EXIT
 sleep 3
@@ -37,6 +38,45 @@ attendre 2
 cp "$(derniere)" "$sortie/capture-ecran.png"
 build/comparer "$(derniere)" "$sortie/reference-ecran.png"
 echo "Écran entier par le raccourci : exact, sans la capsule"
+
+# Les options du bouton +, dans les trois dispositions. Fenêtre, puis Écran, donnent les mêmes images que macOS.
+fermer_carte() { build/souris eloigner; build/souris nommer "$app" "Fermer" >/dev/null 2>&1 || true; sleep 1; }
+options() { build/souris taille "$app" | grep -Eqx "$1"; }
+attendues=("[0-9]+x104" 189x56 56x177); nombre=2; rang=0
+for disposition in pastilles ligne colonne; do
+  kill $app; wait $app 2>/dev/null || true
+  build/Captures.app/Contents/MacOS/Captures -dossier "$dossier" -coin basDroite -autorisationExpliquee YES -deploiement $disposition & app=$!
+  sleep 2.5; build/souris eloigner; sleep 1.5
+  taille=${attendues[$rang]}; rang=$((rang + 1))
+  if options "$taille"; then echo "$disposition : options visibles au départ" >&2; exit 1; fi
+  build/souris survoler-plus; screencapture -x "$sortie/options-$disposition.png"
+  options "$taille" || { echo "$disposition : options absentes, attendu $taille, trouvé $(build/souris taille "$app" | tr '\n' ' ')" >&2; exit 1; }
+  build/souris eloigner; sleep 1.2
+  if options "$taille"; then echo "$disposition : les options ne se referment pas" >&2; exit 1; fi
+
+  build/souris survoler-plus; build/souris nommer "$app" "Capturer : Fenêtre"; sleep 0.8; build/souris eloigner; sleep 0.5
+  screencapture -x "$sortie/visee-fenetre-$disposition.png"
+  build/souris ecran; nombre=$((nombre + 1)); attendre $nombre
+  cp "$(derniere)" "$sortie/capture-fenetre.png"
+  build/comparer "$(derniere)" "$sortie/reference-fenetre.png"
+  fermer_carte
+
+  build/souris survoler-plus; build/souris nommer "$app" "Capturer : Écran"
+  nombre=$((nombre + 1)); attendre $nombre
+  cp "$(derniere)" "$sortie/capture-ecran-$disposition.png"
+  build/comparer "$(derniere)" "$sortie/reference-ecran.png"
+  echo "$disposition : options ouvertes puis refermées, fenêtre et écran exacts"
+
+  # Dans le coin opposé, tout est inversé : les options s'ouvrent vers la droite et vers le bas, sans sortir de l'écran.
+  kill $app; wait $app 2>/dev/null || true
+  build/Captures.app/Contents/MacOS/Captures -dossier "$dossier" -coin hautGauche -autorisationExpliquee YES -deploiement $disposition & app=$!
+  sleep 2.5; build/souris eloigner; sleep 1.5
+  build/souris survoler-plus hautGauche; screencapture -x "$sortie/options-$disposition-haut-gauche.png"
+  options "$taille" || { echo "$disposition, en haut à gauche : options absentes" >&2; exit 1; }
+  build/souris eloigner; sleep 1.2
+  if options "$taille"; then echo "$disposition, en haut à gauche : les options ne se referment pas" >&2; exit 1; fi
+  echo "$disposition : même chose en haut à gauche"
+done
 echo "App active : $(lsappinfo info -only name "$(lsappinfo front)")"
 
 # Quitter pendant un enregistrement, ralenti pour l'essai : l'app attend que l'image soit écrite, puis se ferme.

@@ -12,6 +12,12 @@ Décisions prises le 25 décembre 2026.
 | Technologie | Swift natif | MAC-1 |
 | Style | Propre à l'app, en Liquid Glass | MAC-1, MAC-19 |
 | Capture | L'app capture elle-même l'écran, en PNG, sans la capsule ni le pointeur | MAC-4 |
+| Types de capture | Au survol, le bouton + se développe et montre Écran et Fenêtre, puis se referme ; les options ne restent jamais affichées. Un clic sur + ou le raccourci lance la zone, où un simple clic prend tout l’écran. Décidé le 26 décembre 2026 | MAC-80 |
+| Capture d’un écran | Immédiate : l’écran où se trouve la capsule | MAC-80 |
+| Capture d’une fenêtre | Un clic sur la fenêtre éclairée. Elle sort seule et entière, même recouverte en partie, sans son ombre. Un clic à côté des fenêtres ne fait rien | MAC-80 |
+| Disposition du bouton + | Trois choix illustrés dans les réglages : Pastilles (au départ), En ligne ou En colonne. Le vrai bouton se développe un instant pour montrer le choix | MAC-80 |
+| Bouton + et plateau ouvert | Le survol n’ouvre pas les options, pour garder la sélection | MAC-80 |
+| Capsule à gauche de l’écran | Le bouton + passe à sa droite, vers l’intérieur de l’écran, où il a la place de se développer | MAC-80 |
 | Raccourci | `⇧⌘2`, modifiable dans les réglages. Il faut ⌘ ou ⌃, mais pas ⌘ seul : `⌘C` cesserait de marcher dans les autres apps | MAC-4, MAC-17 |
 | Autorisation d'écran | Expliquée au premier lancement, puis au clic sur le bouton de capture | MAC-5 |
 | Dossier | Choisi au premier lancement. Une app déjà utilisée garde Images/Captures, sans question | MAC-13 |
@@ -40,6 +46,7 @@ Décisions prises le 25 décembre 2026.
 | Clavier et plateau | Le plateau ne prend le clavier qu’au clic dans le champ de recherche. Échap efface la recherche, puis ferme le plateau | MAC-11 |
 | Copier plusieurs captures | Comme fichiers ; une seule est copiée comme image | MAC-8, MAC-9 |
 | Réglages | Une fenêtre macOS à part, sans verre, ouverte par un clic droit sur la capsule, et non dans le plateau. Le menu se limite à « Réglages » et « Quitter Captures » | MAC-17, MAC-24 |
+| Réglages sur un petit écran | La fenêtre reste entre la barre des menus et le Dock ; son contenu défile. « Désinstaller » et « Quitter » restent visibles | MAC-80 |
 | Mise à jour | Rien ne se télécharge ni ne se relance sans un clic. Le parcours montre les nouveautés, les étapes, propose la relance, puis confirme. Il s’ouvre par un bouton dans les réglages, dont le nom dit toujours ce qu’il fait | MAC-17, MAC-25 |
 | Annonce d’une mise à jour | Une seule fois par version, près de la capsule, pendant 10 secondes ; retenue sous le pointeur, puis 3 secondes après son départ. Ensuite, un point bleu reste sur le bouton des réglages | MAC-25 |
 | Mise à jour en échec | L’app dit ce qui a échoué et propose de réessayer. Si la nouvelle version ne démarre pas, l’ancienne revient et l’app le dit | MAC-25 |
