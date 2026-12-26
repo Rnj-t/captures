@@ -14,7 +14,7 @@ nommer() { build/souris nommer "$app" "$1"; }
 carte() { build/souris taille "$app" | grep -q '^316x'; }
 contenu() { ls "$1" | sort | tr '\n' ' '; }
 contient() { for _ in $(seq 20); do [ "$(contenu "$1")" = "$2" ] && return; sleep 0.5; done; echouer "$3 : attendu « $2 », trouvé « $(contenu "$1") »"; }
-attendre_carte() { for _ in $(seq 20); do carte && { sleep 0.8; return; }; sleep 0.25; done; echouer "$1 : pas de carte ($(build/souris taille "$app" | tr '\n' ' '))"; }
+attendre_carte() { for _ in $(seq 20); do carte && { sleep 0.8; return; }; sleep 0.25; done; echouer "$1 : pas de carte, arrivées « $(contenu "$arrivees") », captures « $(contenu "$captures") » ($(build/souris taille "$app" | tr '\n' ' '))"; }
 sans_carte() { sleep 0.8; if carte; then echouer "$1 : la carte est restée"; fi; }
 marquer() { xattr -w com.apple.quarantine "0081;$(printf %x "$2");${3:-sharingd};$(uuidgen)" "$1"; }
 image() { sips -s format "${2##*.}" -z 600 800 build/images/1.png --out "$1/$2" >/dev/null; }
@@ -73,10 +73,10 @@ osascript -e 'tell application "Finder" to close front window'
 echo "Trois images : une seule carte, collées dans le Finder, la photo HEIC en JPEG et l'original intact"
 build/souris eloigner; sleep 7; sans_carte "Après 6 s"
 
-# Une image qui arrive lentement, par morceaux.
+# Une image qui arrive lentement, par morceaux, et dont la marque est posée après la création du fichier.
 image "$temporaire" lente.png; taille=$(stat -f %z "$temporaire/lente.png"); part=$((taille / 8 + 1))
 morceau() { dd if="$temporaire/lente.png" bs="$part" skip="$1" count=1 2>/dev/null; }
-morceau 0 > "$arrivees/lente.png"; marquer "$arrivees/lente.png" "$(date +%s)"
+morceau 0 > "$arrivees/lente.png"; sleep 0.5; marquer "$arrivees/lente.png" "$(date +%s)"
 for rang in $(seq 1 7); do
   sleep 0.6; [ -f "$arrivees/lente.png" ] || echouer "Image déplacée avant la fin de sa réception"
   morceau "$rang" >> "$arrivees/lente.png"

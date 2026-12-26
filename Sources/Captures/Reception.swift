@@ -91,13 +91,20 @@ final class Reception {
     private func attendreEtRanger() async {
         var avant: [AirDrop.Candidate] = []
         var immobile = 0
+        var vides = 0
         while !Task.isCancelled {
+            if aRevoir { vides = 0 }
             aRevoir = false
             guard let vues = try? await Self.lire(dossier, depuis: depuis), !Task.isCancelled else { return }
             if vues.isEmpty {
-                if aRevoir { continue }
-                return
+                // La marque peut être posée après la création du fichier, sans nouvel événement : on regarde encore 5 secondes.
+                vides += 1
+                if vides > 5, !aRevoir { return }
+                avant = []
+                try? await Task.sleep(for: .seconds(1))
+                continue
             }
+            vides = 0
             if vues != avant {
                 immobile = 0
             } else if peutRanger() {

@@ -44,7 +44,7 @@ Aucune dépendance externe n'est prévue.
 
 - L'épingle est une marque posée sur l'image elle-même (attribut étendu `io.github.rnj-t.captures.epinglee`). Elle suit l'image renommée ou déplacée, sans index à tenir à jour. Certains services de synchronisation peuvent la perdre.
 
-- Une image reçue par AirDrop est reconnue à la marque de macOS (`com.apple.quarantine`, qui cite `sharingd`). L'app surveille Téléchargements par événements, attend une seconde sans changement, puis déplace l'envoi. Elle pose sur chaque image `io.github.rnj-t.captures.recue`, avec l'heure d'arrivée : le plateau s'en sert comme date.
+- Une image reçue par AirDrop est reconnue à la marque de macOS (`com.apple.quarantine`, qui cite `sharingd`). L'app surveille Téléchargements par événements, attend une seconde sans changement, puis déplace l'envoi. Elle regarde encore pendant 5 secondes après un événement, car la marque peut être posée après la création du fichier. Elle pose sur chaque image `io.github.rnj-t.captures.recue`, avec l'heure d'arrivée : le plateau s'en sert comme date.
 
 Fichiers créés hors du dossier des captures, à supprimer à la désinstallation :
 
