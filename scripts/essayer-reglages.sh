@@ -49,6 +49,11 @@ for choix in "En ligne:ligne:189x56" "En colonne:colonne:56x177" "Pastilles:past
   if build/souris taille "$app" | grep -Eqx "$taille"; then echouer "$nom : le bouton est resté développé"; fi
 done
 echo "Disposition du bouton + : choisie, montrée, puis refermée"
+# Réglages ouverts, la capsule passe en haut à gauche : ses images doivent la suivre. À regarder sur les deux photos.
+screencapture -x -l "$(build/souris fenetre "$app")" "$sortie/reglages-capsule-droite.png"
+build/souris glisser; sleep 1.5; build/souris eloigner; sleep 0.5
+screencapture -x "$sortie/reglages-ecran-gauche.png"
+screencapture -x -l "$(build/souris fenetre "$app")" "$sortie/reglages-capsule-gauche.png"
 nommer "Sombre"; garde apparence sombre
 nommer "Violet"; garde teinte violet
 sleep 0.5; screencapture -x "$sortie/reglages-choisis.png"

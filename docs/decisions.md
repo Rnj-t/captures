@@ -17,7 +17,7 @@ Décisions prises le 25 décembre 2026.
 | Capture d’une fenêtre | Un clic sur la fenêtre éclairée. Elle sort seule et entière, même recouverte en partie, sans son ombre. Un clic à côté des fenêtres ne fait rien | MAC-80 |
 | Disposition du bouton + | Trois choix illustrés dans les réglages : Pastilles (au départ), En ligne ou En colonne. Le vrai bouton se développe un instant pour montrer le choix | MAC-80 |
 | Bouton + et plateau ouvert | Le survol n’ouvre pas les options, pour garder la sélection | MAC-80 |
-| Capsule à gauche de l’écran | Le bouton + passe à sa droite, vers l’intérieur de l’écran, où il a la place de se développer | MAC-80 |
+| Capsule à gauche de l’écran | Tout est en miroir : la capsule reste contre le bord, le bouton + passe à sa droite et tout s’ouvre vers le centre. Dans les réglages, les images du bouton + montrent la capsule du même côté. Écartés : le + contre le bord, la capsule debout. Validé le 26 décembre 2026 | MAC-80, MAC-83 |
 | Raccourci | `⇧⌘2`, modifiable dans les réglages. Il faut ⌘ ou ⌃, mais pas ⌘ seul : `⌘C` cesserait de marcher dans les autres apps | MAC-4, MAC-17 |
 | Autorisation d'écran | Expliquée au premier lancement, puis au clic sur le bouton de capture | MAC-5 |
 | Dossier | Choisi au premier lancement. Une app déjà utilisée garde Images/Captures, sans question | MAC-13 |
