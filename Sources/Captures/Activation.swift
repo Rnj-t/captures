@@ -4,9 +4,11 @@ import SwiftUI
 /// Icône d'AirDrop fournie par macOS, sans modification. Elle ne désigne qu'AirDrop.
 struct IconeAirDrop: View {
     let cote: CGFloat
+    /// Lue une seule fois : le plateau la montre sur plusieurs vignettes.
+    private static let image = NSSharingService(named: .sendViaAirDrop)?.image
 
     var body: some View {
-        if let image = NSSharingService(named: .sendViaAirDrop)?.image {
+        if let image = Self.image {
             Image(nsImage: image).resizable().scaledToFit().frame(width: cote, height: cote).accessibilityHidden(true)
         }
     }
