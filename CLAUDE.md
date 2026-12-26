@@ -4,7 +4,7 @@ App macOS native, en Swift, macOS 26 minimum. Lire `docs/decisions.md` et `docs/
 
 ## Suivi
 
-- Le travail est suivi dans le projet Linear « Captures » (tickets `CAP-…`).
+- Le travail est suivi dans le projet Linear « Captures » (tickets `MAC-…`).
 - Le design est défini dans la maquette Canvas « Captures flottantes en Liquid Glass ».
 - Chaque décision est reportée dans Canvas, dans Linear et dans `docs/decisions.md`.
 
