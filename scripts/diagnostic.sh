@@ -27,14 +27,15 @@ let essais: [String: () -> CGImage] = [
   "vignette-sans-cache": { vignette([kCGImageSourceShouldCache: false, kCGImageSourceShouldCacheImmediately: false]) },
   "vignette-facteur": { vignette([kCGImageSourceSubsampleFactor: facteur]) },
   "entiere-vimage": { reduire(entiere(1)) },
-  "facteur-vimage": { reduire(entiere(facteur)) }]
+  "facteur-vimage": { reduire(entiere(facteur)) },
+  "facteur-vimage+purge": { let v = autoreleasepool { reduire(entiere(facteur)) }; malloc_zone_pressure_relief(nil, 0); return v }]
+let tours = Int(CommandLine.arguments[4])!
 var taille = ""; let avant = mo().0; let debut = Date()
-for _ in 0..<12 { autoreleasepool { let v = essais[mode]!(); taille = "\(v.width)x\(v.height)" } }
-let duree = Date().timeIntervalSince(debut) / 12
-print("\(url.pathExtension) \(cote) \(mode) [facteur \(facteur)] : \(avant) puis \(mo().0) Mo, pic \(mo().1), \(taille), \(Int(duree * 1000)) ms")
+for _ in 0..<tours { autoreleasepool { let v = essais[mode]!(); taille = "\(v.width)x\(v.height)" } }
+let duree = Date().timeIntervalSince(debut) / Double(tours)
+print("\(url.pathExtension) \(cote) \(mode) x\(tours) : \(avant) puis \(mo().0) Mo, pic \(mo().1), \(taille), \(Int(duree * 1000)) ms")
 S
 swiftc -O build/essai.swift -o build/essai || exit 1
-for m in vignette vignette+purge vignette-differee vignette-sans-cache vignette-facteur entiere-vimage facteur-vimage; do build/essai "$d/g.png" $m 1300; done
-for f in jpg heic; do for m in vignette facteur-vimage; do build/essai "$d/g.$f" $m 1300; done; done
-for m in vignette facteur-vimage; do build/essai "$d/g.png" $m 350; done
+for f in png jpg heic; do for m in vignette facteur-vimage facteur-vimage+purge; do for n in 1 12 60; do build/essai "$d/g.$f" $m 1300 $n; done; done; done
+for m in vignette facteur-vimage+purge; do for n in 12 200; do build/essai "$d/g.png" $m 350 $n; done; done
 exit 0
