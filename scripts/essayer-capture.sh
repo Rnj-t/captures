@@ -66,5 +66,15 @@ for disposition in pastilles ligne colonne; do
   cp "$(derniere)" "$sortie/capture-ecran-$disposition.png"
   build/comparer "$(derniere)" "$sortie/reference-ecran.png"
   echo "$disposition : options ouvertes puis refermées, fenêtre et écran exacts"
+
+  # Dans le coin opposé, tout est inversé : les options s'ouvrent vers la droite et vers le bas, sans sortir de l'écran.
+  kill $app; wait $app 2>/dev/null || true
+  build/Captures.app/Contents/MacOS/Captures -dossier "$dossier" -coin hautGauche -autorisationExpliquee YES -deploiement $disposition & app=$!
+  sleep 2.5; build/souris eloigner; sleep 1.5
+  build/souris survoler-plus hautGauche; screencapture -x "$sortie/options-$disposition-haut-gauche.png"
+  options "$taille" || { echo "$disposition, en haut à gauche : options absentes" >&2; exit 1; }
+  build/souris eloigner; sleep 1.2
+  if options "$taille"; then echo "$disposition, en haut à gauche : les options ne se referment pas" >&2; exit 1; fi
+  echo "$disposition : même chose en haut à gauche"
 done
 echo "App active : $(lsappinfo info -only name "$(lsappinfo front)")"

@@ -53,9 +53,10 @@ switch options[1] {
 case "bouton": // Sans capture, le bouton est plus près du bord.
     envoyer(.mouseMoved, pastille); usleep(900_000)
     cliquer(point(zone.maxX - (options.last == "vide" ? 114 : 200), zone.minY + 48)); exit(0)
-case "survoler-plus": // S'arrête sur le bouton +, le temps que ses options s'ouvrent.
-    envoyer(.mouseMoved, pastille); usleep(900_000)
-    let plus = point(zone.maxX - (options.last == "vide" ? 114 : 200), zone.minY + 48)
+case "survoler-plus": // S'arrête sur le bouton +, le temps que ses options s'ouvrent. « hautGauche » : capsule dans ce coin.
+    let oppose = options.last == "hautGauche"
+    let plus = oppose ? point(zone.minX + 200, zone.maxY - 48) : point(zone.maxX - 200, zone.minY + 48)
+    envoyer(.mouseMoved, oppose ? point(zone.minX + 40, zone.maxY - 36) : pastille); usleep(900_000)
     envoyer(.mouseMoved, plus); usleep(100_000)
     envoyer(.mouseMoved, CGPoint(x: plus.x + 1, y: plus.y)); usleep(900_000); exit(0)
 case "approcher": envoyer(.mouseMoved, pastille); exit(0)
