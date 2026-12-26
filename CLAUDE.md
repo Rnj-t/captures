@@ -2,11 +2,20 @@
 
 App macOS native, en Swift, macOS 26 minimum. Lire `docs/decisions.md` et `docs/architecture.md` avant de coder.
 
+## Procédure, à suivre pour chaque demande
+
+1. Proposer le parcours dans Canvas.
+2. Attendre la validation de l'utilisateur.
+3. Une fois le parcours validé, mettre à jour Linear : le ticket existant s'il traite déjà le sujet, sinon un nouveau ticket.
+4. Coder seulement ensuite.
+
+Avant la validation : ni Linear, ni `docs/decisions.md`, ni code.
+
 ## Suivi
 
 - Le travail est suivi dans le projet Linear « Captures » (tickets `MAC-…`).
 - Le design est défini dans la maquette Canvas « Captures flottantes en Liquid Glass ».
-- Chaque décision est reportée dans Canvas, dans Linear et dans `docs/decisions.md`.
+- Chaque décision validée est reportée dans Canvas, dans Linear et dans `docs/decisions.md`.
 
 ## Code
 
