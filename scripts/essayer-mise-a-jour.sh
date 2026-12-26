@@ -61,7 +61,8 @@ defaults write $domaine autorisationExpliquee -bool YES; defaults write $domaine
 defaults write $domaine coin basDroite
 for cle in majAnnoncee majAttendue majNouveautes; do defaults delete $domaine $cle 2>/dev/null || true; done
 trap 'screencapture -x "$sortie/maj-fin.png" || true; echo "Journal :"; tail -30 "$journal"; pkill -f "^$app/Contents/MacOS/Captures" || true; for cle in majAnnoncee majAttendue majNouveautes coin; do defaults delete $domaine $cle 2>/dev/null || true; done' EXIT
-textes() { build/souris etat "$(processus)" 2>/dev/null || true; }
+# L'outil écrit « \' » pour une apostrophe.
+textes() { { build/souris etat "$(processus)" 2>/dev/null || true; } | sed "s/\\\\'/'/g"; }
 echouer() { echo "$1" >&2; textes >&2; exit 1; }
 lit() { textes | grep -qF "$1"; }
 attendre() { for _ in $(seq "${2:-20}"); do if lit "$1"; then return; fi; sleep 0.5; done; echouer "Texte attendu, absent : $1"; }

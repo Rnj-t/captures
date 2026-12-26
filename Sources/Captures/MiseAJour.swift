@@ -291,7 +291,7 @@ final class MiseAJour {
                 interrompre((error as? Echec)?.message
                     ?? (error is URLError ? "Le téléchargement s'est interrompu. Vérifiez votre connexion à Internet."
                         : "Le fichier n'a pas pu être préparé. Vérifiez l'espace libre sur le disque."))
-                Journal.ecrire("mise à jour : \(error.localizedDescription)")
+                Journal.ecrire("mise à jour : \((error as? Echec)?.message ?? error.localizedDescription)")
             }
         }
     }
