@@ -41,8 +41,11 @@ fermee() {
   app=; sleep 1.5
 }
 lancer_separe() {
-  open "$separe"; sleep 4
-  app=$(pgrep -f "Désinstaller Captures.app/Contents/MacOS/Captures" | head -1) || echouer "Le désinstalleur ne s'est pas lancé"
+  open "$separe"
+  # Sans l'accent : macOS l'écrit autrement dans le nom du processus.
+  for _ in $(seq 20); do app=$(pgrep -f "installer Captures.app/Contents/MacOS/Captures" | head -1 || true); [ -z "$app" ] || break; sleep 0.5; done
+  if [ -z "$app" ]; then ps -axo pid=,command= | grep -i "captures" | grep -v grep || true; echouer "Le désinstalleur ne s'est pas lancé"; fi
+  sleep 3
 }
 
 echo "== Un élément refuse de partir"
