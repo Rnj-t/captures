@@ -62,10 +62,10 @@ final class Capture {
 
     /// `zone` : `nil` pour l'écran entier.
     private func enregistrer(_ zone: NSRect?, de ecran: NSScreen) {
-        guard let numero = ecran.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else {
+        guard let numero = ecran.numero else {
             return signaler("L'écran n'a pas été reconnu.")
         }
-        enregistrer(.ecran(numero.uint32Value, cadre: ecran.frame, zone: zone))
+        enregistrer(.ecran(numero, cadre: ecran.frame, zone: zone))
     }
 
     private func enregistrer(_ source: Source) {
@@ -107,13 +107,7 @@ final class Capture {
             guard let affichage = contenu.displays.first(where: { $0.displayID == numero }) else {
                 throw Echec(errorDescription: "Cet écran n'est plus disponible.")
             }
-            // La capsule, le plateau et le voile appartiennent à l'app : ils n'apparaissent pas dans l'image.
-            let moi = ProcessInfo.processInfo.processIdentifier
-            filtre = SCContentFilter(
-                display: affichage, excludingApplications: contenu.applications.filter { $0.processID == moi },
-                exceptingWindows: []
-            )
-            filtre.includeMenuBar = true
+            filtre = sansCaptures(affichage, contenu)
             let locale = Zone.locale(zone ?? cadre, dans: cadre, echelle: CGFloat(filtre.pointPixelScale))
             reglages.sourceRect = locale
             taille = locale.size
@@ -136,6 +130,36 @@ final class Capture {
         return try Emplacement.enregistrer(dans: dossier, attente: Emplacement.attente(dans: .picturesDirectory)) {
             try ecrire(image, echelle: echelle, dans: $0)
         }
+    }
+
+    /// La capsule, le plateau, le voile et le plan appartiennent à l'app : ils n'apparaissent pas dans l'image.
+    private nonisolated static func sansCaptures(_ affichage: SCDisplay, _ contenu: SCShareableContent) -> SCContentFilter {
+        let moi = ProcessInfo.processInfo.processIdentifier
+        let filtre = SCContentFilter(
+            display: affichage, excludingApplications: contenu.applications.filter { $0.processID == moi },
+            exceptingWindows: []
+        )
+        filtre.includeMenuBar = true
+        return filtre
+    }
+
+    /// Images réduites des moniteurs, à la taille demandée en pixels. Rien n'est enregistré.
+    /// Un moniteur illisible manque simplement : son nom suffit pour le choisir.
+    @concurrent
+    nonisolated static func miniatures(_ tailles: [CGDirectDisplayID: CGSize]) async -> [CGDirectDisplayID: CGImage] {
+        guard let contenu = try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true) else { return [:] }
+        var images: [CGDirectDisplayID: CGImage] = [:]
+        for affichage in contenu.displays {
+            guard let taille = tailles[affichage.displayID] else { continue }
+            let reglages = SCStreamConfiguration()
+            reglages.width = Int(taille.width)
+            reglages.height = Int(taille.height)
+            reglages.showsCursor = false
+            images[affichage.displayID] = try? await SCScreenshotManager.captureImage(
+                contentFilter: sansCaptures(affichage, contenu), configuration: reglages
+            )
+        }
+        return images
     }
 
     private nonisolated static func ecrire(_ image: CGImage, echelle: CGFloat, dans dossier: URL) throws -> URL {

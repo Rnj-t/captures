@@ -10,6 +10,10 @@ final class OptionsControleur {
     private let fenetre: () -> Void
     private let zone: () -> Void
     private var ouvert: (panneau: PanneauVerre, etat: EtatOptions)?
+    /// Plan des moniteurs, quand il a remplacé les options.
+    private var choix: ChoixEcran?
+    /// Réservé le temps du plan : le reste du temps, Échap va à l'app active.
+    private lazy var echap = Raccourci(.echap) { [weak self] in self?.fermer() }
     var estOuvert: Bool { ouvert != nil }
     /// Cadre visible des options, sans la marge de l'ombre.
     var cadre: NSRect { ouvert?.panneau.frame.insetBy(dx: Mesures.ombre, dy: Mesures.ombre) ?? .null }
@@ -29,11 +33,38 @@ final class OptionsControleur {
             let mesure = NSHostingController(rootView: vue).sizeThatFits(in: CGSize(width: 600, height: 400))
             return CGSize(width: mesure.width - 2 * Mesures.ombre, height: mesure.height - 2 * Mesures.ombre)
         }()
+        montrer(vue, etat, cadre: deploiement.cadre(taille: taille, bouton: bouton, coin: modele.coin, ecart: Mesures.ecart))
+        modele.boutonAgrandi = deploiement.agranditLeBouton
+        developper(etat)
+    }
+
+    /// Remplace les options par le plan des moniteurs, le même dans les trois dispositions.
+    func demanderEcran(bouton: NSRect, capturer: @escaping (NSScreen) -> Void) {
+        fermer(anime: false)
+        let etat = EtatOptions(), choix = ChoixEcran(NSScreen.screens), ouverture = ContinuousClock.now
+        self.choix = choix
+        let vue = PlanVue(etat: etat, choix: choix, coin: modele.coin) { ecran in
+            // Le second clic d'un double-clic sur « Écran » tomberait sur une miniature.
+            if ContinuousClock.now - ouverture > .milliseconds(300) { capturer(ecran) }
+        }
+        let panneau = montrer(vue, etat, cadre: Deploiement.pastilles.cadre(
+            taille: PlanVue.taille(choix), bouton: bouton, coin: modele.coin, ecart: Mesures.ecart
+        ))
+        echap.activer()
+        developper(etat)
+        annoncerVoiceOver("Quel écran ?", depuis: panneau)
+    }
+
+    @discardableResult
+    private func montrer(_ vue: some View, _ etat: EtatOptions, cadre: NSRect) -> PanneauVerre {
         let panneau = PanneauVerre(contenu: vue)
         ouvert = (panneau, etat)
-        panneau.placer(deploiement.cadre(taille: taille, bouton: bouton, coin: modele.coin, ecart: Mesures.ecart))
+        panneau.placer(cadre)
         panneau.orderFrontRegardless()
-        modele.boutonAgrandi = deploiement.agranditLeBouton
+        return panneau
+    }
+
+    private func developper(_ etat: EtatOptions) {
         guard !Passage.sansMouvement else { return etat.developpe = true }
         // Au tour suivant : la première image montre le bouton encore replié, d'où part l'animation.
         DispatchQueue.main.async { withAnimation(.snappy(duration: 0.42)) { etat.developpe = true } }
@@ -42,6 +73,11 @@ final class OptionsControleur {
     func fermer(anime: Bool = true) {
         guard let (panneau, etat) = ouvert else { return }
         ouvert = nil
+        if let choix {
+            choix.fermer()
+            echap.desactiver()
+            self.choix = nil
+        }
         panneau.ignoresMouseEvents = true
         guard anime, !Passage.sansMouvement else {
             modele.boutonAgrandi = false

@@ -59,6 +59,7 @@ case "survoler-plus": // S'arrête sur le bouton +, le temps que ses options s'o
     envoyer(.mouseMoved, oppose ? point(zone.minX + 40, zone.maxY - 36) : pastille); usleep(900_000)
     envoyer(.mouseMoved, plus); usleep(100_000)
     envoyer(.mouseMoved, CGPoint(x: plus.x + 1, y: plus.y)); usleep(900_000); exit(0)
+case "nom-ecran": print(ecran.localizedName); exit(0)
 case "approcher": envoyer(.mouseMoved, pastille); exit(0)
 case "eloigner": envoyer(.mouseMoved, CGPoint(x: ecran.frame.midX, y: ecran.frame.midY)); exit(0)
 case "taille": // Taille du verre de l'app dont on donne le numéro, sans la marge de l'ombre.
