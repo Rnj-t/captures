@@ -6,7 +6,7 @@ Une petite app macOS pour prendre, ranger et retrouver ses captures d'écran, da
 
 ## Ce que l'app fera
 
-- Capturer une zone ou l'écran entier, avec `⇧⌘2` (modifiable) ou depuis la capsule flottante.
+- Capturer une zone avec `⇧⌘2` (modifiable), et un écran, une fenêtre ou une zone depuis la capsule flottante.
 - Ranger les captures dans le dossier de votre choix, et les retrouver par les mots qu'elles contiennent.
 - Les copier, les épingler ou les glisser vers une autre app.
 - Ranger au même endroit les images envoyées par AirDrop depuis un iPhone.

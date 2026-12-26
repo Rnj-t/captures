@@ -19,6 +19,9 @@ struct CapsuleVue: View {
     let modele: Modele
     let autorisation: Autorisation
     let capturer: () -> Void
+    /// Types de capture proposés aussi par VoiceOver.
+    let capturerEcran: () -> Void
+    let capturerFenetre: () -> Void
     let reglages: () -> Void
     let basculer: () -> Void
     let glisser: () -> Void
@@ -29,6 +32,7 @@ struct CapsuleVue: View {
 
     private var gabarit: Gabarit { modele.gabarit }
     private var coteBouton: CGFloat { modele.reduite ? Mesures.boutonCache : gabarit.bouton }
+    private var retrait: CGFloat { modele.reduite ? (gabarit.hauteur - coteBouton) / 2 : 0 }
 
     var body: some View {
         // Dans un même conteneur, les deux verres se rejoignent comme deux gouttes.
@@ -45,15 +49,25 @@ struct CapsuleVue: View {
                         .frame(width: coteBouton, height: coteBouton)
                         .contentShape(.circle)
                 }
-                .help(autorisation.accordee ? "Nouvelle capture (\(Preferences.partagees.raccourci.texte))" : "Autoriser la capture d'écran")
+                .help(autorisation.accordee ? "Zone personnalisée (\(Preferences.partagees.raccourci.texte))" : "Autoriser la capture d'écran")
                 .accessibilityLabel(autorisation.accordee ? "Nouvelle capture" : "Nouvelle capture, à autoriser")
+                .accessibilityActions {
+                    if autorisation.accordee {
+                        Button("Capturer l'écran", action: capturerEcran)
+                        Button("Capturer une fenêtre", action: capturerFenetre)
+                    }
+                }
                 .glassEffect(.teinte(apparence).interactive(), in: .capsule)
-                .offset(x: modele.reduite ? (gabarit.hauteur - coteBouton) / 2 : 0)
+                .opacity(modele.boutonAgrandi ? 0 : 1)
+                // Vers le milieu de la capsule, qu'elle soit rangée à droite ou à gauche de l'écran.
+                .padding(.leading, retrait)
+                .padding(.trailing, -retrait)
                 .allowsHitTesting(!modele.reduite)
                 .accessibilityHidden(modele.reduite)
 
                 Button(action: basculer) {
                     contenu
+                        .environment(\.layoutDirection, .leftToRight)
                         .frame(width: gabarit.capsule, height: gabarit.hauteur)
                         .clipShape(.capsule) // Pendant l'ouverture, la flèche déborderait du verre.
                         .contentShape(.capsule)
@@ -62,9 +76,11 @@ struct CapsuleVue: View {
                 .accessibilityValue(modele.nombre == 0 ? "Aucune capture" : modele.nombre == 1 ? "1 capture" : "\(modele.nombre) captures")
                 .glassEffect(.teinte(apparence).interactive(), in: .capsule)
             }
+            // Le bouton reste du côté de l'intérieur de l'écran, où il a la place de se développer.
+            .environment(\.layoutDirection, modele.coin.estAGauche ? .rightToLeft : .leftToRight)
         }
         // Hors du conteneur : à l'intérieur, le verre passerait par-dessus le repère.
-        .overlay(alignment: .topLeading) {
+        .overlay(alignment: modele.coin.estAGauche ? .topTrailing : .topLeading) {
             if !autorisation.accordee {
                 Image(systemName: "exclamationmark.circle.fill")
                     .font(.system(size: modele.reduite ? 13 : 18))

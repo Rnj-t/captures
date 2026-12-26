@@ -4,6 +4,12 @@ import ImageIO
 @preconcurrency import ScreenCaptureKit
 import UniformTypeIdentifiers
 
+enum TypeCapture {
+    /// L'écran entier, tout de suite.
+    case ecran(NSScreen)
+    case fenetre, zone
+}
+
 /// De la visée au fichier enregistré.
 @MainActor
 final class Capture {
@@ -27,29 +33,47 @@ final class Capture {
     }
 
     /// Le bouton et le raccourci lancent la visée ; un second appui l'abandonne.
-    func viser() {
+    func capturer(_ type: TypeCapture) {
         if visee.estActive { return visee.abandonner() }
         autorisation.verifier()
         guard autorisation.accordee else { return expliquer() }
-        visee.commencer { [weak self] choix in
+        let mode: Visee.Mode
+        switch type {
+        case .ecran(let ecran): return enregistrer(nil, de: ecran)
+        case .fenetre: mode = .fenetre
+        case .zone: mode = .zone
+        }
+        visee.commencer(mode) { [weak self] choix in
             switch choix {
             case .zone(let zone, let ecran): self?.enregistrer(zone, de: ecran)
             case .ecran(let ecran): self?.enregistrer(nil, de: ecran)
+            case .fenetre(let numero): self?.enregistrer(.fenetre(numero))
             case nil: break
             }
         }
     }
 
+    /// Ce que l'image doit montrer.
+    private enum Source: Sendable {
+        /// `zone` : en points, dans le repère d'AppKit. `nil` pour l'écran entier.
+        case ecran(CGDirectDisplayID, cadre: CGRect, zone: CGRect?)
+        case fenetre(CGWindowID)
+    }
+
+    /// `zone` : `nil` pour l'écran entier.
     private func enregistrer(_ zone: NSRect?, de ecran: NSScreen) {
         guard let numero = ecran.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else {
             return signaler("L'écran n'a pas été reconnu.")
         }
-        let cadre = ecran.frame
+        enregistrer(.ecran(numero.uint32Value, cadre: ecran.frame, zone: zone))
+    }
+
+    private func enregistrer(_ source: Source) {
         enregistrements += 1
         Task {
             defer { enregistrements -= 1 }
             do {
-                await enregistree(try await Self.capturer(zone, dans: cadre, ecran: numero.uint32Value, vers: dossier()))
+                await enregistree(try await Self.capturer(source, vers: dossier()))
             } catch let erreur as SCStreamError where erreur.code == .userDeclined {
                 Journal.ecrire("capture : accès à l'écran refusé")
                 expliquer()
@@ -72,29 +96,39 @@ final class Capture {
         let errorDescription: String?
     }
 
-    /// `zone` : en points, dans le repère d'AppKit. `nil` pour l'écran entier.
     @concurrent
-    private nonisolated static func capturer(
-        _ zone: CGRect?, dans cadre: CGRect, ecran: CGDirectDisplayID, vers dossier: URL
-    ) async throws -> URL {
+    private nonisolated static func capturer(_ source: Source, vers dossier: URL) async throws -> URL {
         let contenu = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
-        guard let affichage = contenu.displays.first(where: { $0.displayID == ecran }) else {
-            throw Echec(errorDescription: "Cet écran n'est plus disponible.")
-        }
-        // La capsule, le plateau et le voile appartiennent à l'app : ils n'apparaissent pas dans l'image.
-        let moi = ProcessInfo.processInfo.processIdentifier
-        let filtre = SCContentFilter(
-            display: affichage, excludingApplications: contenu.applications.filter { $0.processID == moi },
-            exceptingWindows: []
-        )
-        filtre.includeMenuBar = true
-
-        let echelle = CGFloat(filtre.pointPixelScale)
-        let locale = Zone.locale(zone ?? cadre, dans: cadre, echelle: echelle)
         let reglages = SCStreamConfiguration()
-        reglages.sourceRect = locale
-        reglages.width = Int((locale.width * echelle).rounded())
-        reglages.height = Int((locale.height * echelle).rounded())
+        let filtre: SCContentFilter
+        let taille: CGSize
+        switch source {
+        case .ecran(let numero, let cadre, let zone):
+            guard let affichage = contenu.displays.first(where: { $0.displayID == numero }) else {
+                throw Echec(errorDescription: "Cet écran n'est plus disponible.")
+            }
+            // La capsule, le plateau et le voile appartiennent à l'app : ils n'apparaissent pas dans l'image.
+            let moi = ProcessInfo.processInfo.processIdentifier
+            filtre = SCContentFilter(
+                display: affichage, excludingApplications: contenu.applications.filter { $0.processID == moi },
+                exceptingWindows: []
+            )
+            filtre.includeMenuBar = true
+            let locale = Zone.locale(zone ?? cadre, dans: cadre, echelle: CGFloat(filtre.pointPixelScale))
+            reglages.sourceRect = locale
+            taille = locale.size
+        case .fenetre(let numero):
+            guard let fenetre = contenu.windows.first(where: { $0.windowID == numero }) else {
+                throw Echec(errorDescription: "Cette fenêtre n'est plus ouverte.")
+            }
+            // La fenêtre seule et entière, même si une autre la recouvre en partie.
+            filtre = SCContentFilter(desktopIndependentWindow: fenetre)
+            reglages.ignoreShadowsSingleWindow = true
+            taille = fenetre.frame.size
+        }
+        let echelle = CGFloat(filtre.pointPixelScale)
+        reglages.width = Int((taille.width * echelle).rounded())
+        reglages.height = Int((taille.height * echelle).rounded())
         reglages.captureResolution = .best
         reglages.showsCursor = false
         let image = try await SCScreenshotManager.captureImage(contentFilter: filtre, configuration: reglages)

@@ -12,10 +12,12 @@ final class CapsuleControleur {
     private var plateau: PlateauControleur!
     private var message: MessageControleur!
     private var apercu: ApercuControleur!
+    private var options: OptionsControleur!
+    private let autorisation: Autorisation
     private let textes = Textes()
     /// Faux tant qu'un message gênerait : plateau, aperçu, carte ou message ouvert, ou capsule en déplacement.
     var estAuRepos: Bool {
-        !plateau.estOuvert && !apercu.estOuvert && depart == nil && !arrivee.estOuverte && !message.estOuvert
+        !plateau.estOuvert && !apercu.estOuvert && depart == nil && !arrivee.estOuverte && !message.estOuvert && !options.estOuvert
     }
     private var depart: (souris: NSPoint, origine: NSPoint)?
     private let occupe: () -> Bool
@@ -25,18 +27,33 @@ final class CapsuleControleur {
     /// Ajuste la fenêtre au gabarit une fois l'animation finie.
     private var finition: Task<Void, Never>?
     private var approche: Task<Void, Never>?
+    /// Suit le pointeur tant qu'il est sur la capsule ou sur les options.
+    private var suivi: Task<Void, Never>?
+    /// Jusque-là, les options restent ouvertes même sans le pointeur.
+    private var retenues = ContinuousClock.now
 
     init(
-        modele: Modele, miseAJour: MiseAJour, autorisation: Autorisation, capturer: @escaping () -> Void,
+        modele: Modele, miseAJour: MiseAJour, autorisation: Autorisation, capturer: @escaping (TypeCapture) -> Void,
         reglages: @escaping () -> Void, occupe: @escaping () -> Bool
     ) {
         self.modele = modele
         self.occupe = occupe
+        self.autorisation = autorisation
         self.miseAJour = miseAJour
+        let lancer: (TypeCapture) -> Void = { [weak self] type in
+            self?.options.fermer(anime: false) // Le voile de la visée ne doit pas les montrer.
+            capturer(type)
+        }
+        let lancerEcran: () -> Void = { [weak self] in
+            if let ecran = self?.ecran { lancer(.ecran(ecran)) }
+        }
+        options = OptionsControleur(modele: modele, ecran: lancerEcran, fenetre: { lancer(.fenetre) }, zone: { lancer(.zone) })
         capsule = PanneauVerre(contenu: CapsuleVue(
             modele: modele,
             autorisation: autorisation,
-            capturer: capturer,
+            capturer: { lancer(.zone) },
+            capturerEcran: lancerEcran,
+            capturerFenetre: { lancer(.fenetre) },
             reglages: reglages,
             basculer: { [weak self] in self?.basculerPlateau() },
             glisser: { [weak self] in self?.glisser() },
@@ -84,6 +101,7 @@ final class CapsuleControleur {
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated {
+                self?.options.fermer(anime: false)
                 self?.apercu.fermer() // Il occupe tout l'écran, qui vient de changer.
                 self?.ranger(anime: false)
             }
@@ -92,7 +110,10 @@ final class CapsuleControleur {
             NotificationCenter.default.addObserver(forName: nom, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated {
                     self?.menuOuvert = ouvert
-                    if ouvert { self?.fermerCarte() }
+                    if ouvert {
+                        self?.fermerCarte()
+                        self?.options.fermer()
+                    }
                     if !ouvert { self?.attendre() }
                 }
             }
@@ -155,6 +176,78 @@ final class CapsuleControleur {
             try? await Task.sleep(for: .milliseconds(120))
             guard !Task.isCancelled, let self, depart == nil, sourisDessus else { return }
             reveiller()
+            suivrePointeur()
+        }
+    }
+
+    // MARK: Types de capture
+
+    private var cadreBouton: NSRect { modele.coin.cadreBouton(largeur: modele.gabarit.bouton, capsule: cadreCapsule) }
+
+    /// Le plateau garde sa sélection : seul un clic sur + le ferme, pas un simple survol.
+    private var optionsPossibles: Bool {
+        autorisation.accordee && !modele.reduite && !plateau.estOuvert && !apercu.estOuvert && depart == nil && !menuOuvert && !occupe()
+    }
+
+    /// Ouvre les options quand le pointeur s'arrête sur +, et les referme quand il est parti.
+    /// La boucle ne tourne que pendant ce temps : elle ne coûte rien au repos.
+    private func suivrePointeur() {
+        guard suivi == nil else { return }
+        suivi = Task { [weak self] in
+            var arrive: ContinuousClock.Instant?, parti: ContinuousClock.Instant?
+            while self?.suivre(&arrive, &parti) == true { try? await Task.sleep(for: .milliseconds(40)) }
+            guard let self else { return }
+            suivi = nil
+            attendre()
+            seReposer()
+            miseAJour.annoncerSiPossible() // Les options ouvertes la retenaient.
+        }
+    }
+
+    /// Renvoie faux quand il n'y a plus rien à suivre.
+    private func suivre(_ arrive: inout ContinuousClock.Instant?, _ parti: inout ContinuousClock.Instant?) -> Bool {
+        let souris = NSEvent.mouseLocation, maintenant = ContinuousClock.now
+        if options.estOuvert {
+            arrive = nil
+            if !optionsPossibles {
+                options.fermer()
+            } else if maintenant < retenues || options.cadre.union(cadreBouton).contains(souris) {
+                parti = nil
+            } else {
+                let depuis = parti ?? maintenant
+                parti = depuis
+                if maintenant - depuis >= .milliseconds(350) { options.fermer() }
+            }
+            return true
+        }
+        parti = nil
+        guard sourisDessus, !occupe() else { return false }
+        guard optionsPossibles, cadreBouton.contains(souris) else {
+            arrive = nil
+            return true
+        }
+        let depuis = arrive ?? maintenant
+        arrive = depuis
+        if maintenant - depuis >= .milliseconds(150) { ouvrirOptions() }
+        return true
+    }
+
+    private func ouvrirOptions() {
+        fermerCarte()
+        options.ouvrir(Preferences.partagees.deploiement, bouton: cadreBouton)
+    }
+
+    /// Développe le bouton un instant, pour montrer la disposition qui vient d'être choisie.
+    func montrerOptions() {
+        options.fermer(anime: false)
+        let endormie = modele.reduite
+        reveiller()
+        Task { [weak self] in
+            if endormie { try? await Task.sleep(for: .milliseconds(500)) } // Le temps que le bouton sorte.
+            guard let self, optionsPossibles, !options.estOuvert else { return }
+            retenues = .now + .milliseconds(1800)
+            ouvrirOptions()
+            suivrePointeur()
         }
     }
 
@@ -215,6 +308,7 @@ final class CapsuleControleur {
     // MARK: Glisser
 
     private func glisser() {
+        options.fermer(anime: false)
         fermerPlateau()
         fermerCarte()
         // Position réelle de la souris : celle du geste bouge avec la fenêtre.
@@ -232,7 +326,9 @@ final class CapsuleControleur {
         depart = nil
         finition?.cancel()
         let centre = NSPoint(x: capsule.frame.midX, y: capsule.frame.midY)
-        modele.coin = .plusProche(de: centre, dans: zone)
+        let coin = Coin.plusProche(de: centre, dans: zone)
+        // D'un côté à l'autre de l'écran, le bouton change de côté : il glisse au lieu de sauter.
+        withAnimation(Passage.sansMouvement ? nil : .snappy(duration: 0.32)) { modele.coin = coin }
         ranger(anime: true)
         attendre()
         miseAJour.annoncerSiPossible()
@@ -240,6 +336,7 @@ final class CapsuleControleur {
 
     /// Fait disparaître toute l'interface, avant la désinstallation.
     func retirer() {
+        options.fermer(anime: false)
         fermerPlateau()
         fermerCarte()
         capsule.orderOut(nil)
@@ -277,6 +374,7 @@ final class CapsuleControleur {
     }
 
     func dire(_ texte: String, action: ActionMessage?) {
+        options.fermer()
         reveiller()
         message.dire(texte, action: action)
         // Pendant l'aperçu, la capsule reste sous le voile.
@@ -307,6 +405,7 @@ final class CapsuleControleur {
     }
 
     private func basculerPlateau() {
+        options.fermer()
         guard !plateau.estOuvert else { return fermerPlateau() }
         fermerCarte()
         reveiller()

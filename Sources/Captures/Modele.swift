@@ -13,6 +13,8 @@ final class Modele {
     private(set) var revision = 0
     /// Vrai quand la capsule n'est plus qu'une pastille.
     var reduite = false
+    /// Vrai quand le bouton + développé se dessine dans son propre panneau, à la place du bouton.
+    var boutonAgrandi = false
     var gabarit: Gabarit { Gabarit(nombre: nombre, reduite: reduite) }
     /// Entoure un changement de nombre : la capsule prépare sa fenêtre et l'anime.
     @ObservationIgnored var transition: @MainActor (@MainActor () -> Void) -> Void = { $0() }
