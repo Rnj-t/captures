@@ -121,7 +121,11 @@ case "nommer": // Clique sur l'élément dont le nom commence par ce texte, comm
     var noms: [String] = []
     func chercher(_ element: AXUIElement) -> AXUIElement? {
         let role = lire(element, kAXRoleAttribute) as? String ?? ""
-        let textes = [kAXDescriptionAttribute, kAXTitleAttribute, "AXAttributedDescription"].compactMap { lire(element, $0) as? String }
+        var textes = [kAXDescriptionAttribute, kAXTitleAttribute, "AXAttributedDescription"].compactMap { lire(element, $0) as? String }
+        // Dans un formulaire, le nom peut être un texte voisin, relié à la case.
+        if let titre = lire(element, kAXTitleUIElementAttribute) {
+            textes += [kAXValueAttribute, kAXDescriptionAttribute].compactMap { lire(titre as! AXUIElement, $0) as? String }
+        }
         if [kAXButtonRole, kAXCheckBoxRole, kAXRadioButtonRole, "AXSwitch", "AXLink"].contains(role) {
             noms.append("\(role) \(textes)")
             if textes.contains(where: { $0.hasPrefix(options[3]) }) { return element }
