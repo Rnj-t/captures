@@ -169,6 +169,20 @@ case "annuler":
     }
     cliquer(CGPoint(x: message.maxX - 45, y: message.midY)); exit(0)
 case "raccourci": taper(19, [.maskCommand, .maskShift]); exit(0)
+case "etat": // Champs et boutons visibles de l'app, pour comprendre un échec.
+    func lire(_ element: AXUIElement, _ attribut: String) -> CFTypeRef? {
+        var valeur: CFTypeRef?
+        return AXUIElementCopyAttributeValue(element, attribut as CFString, &valeur) == .success ? valeur : nil
+    }
+    func decrire(_ element: AXUIElement) {
+        let role = lire(element, kAXRoleAttribute) as? String ?? ""
+        if [kAXTextFieldRole, kAXButtonRole, kAXStaticTextRole, kAXWindowRole, kAXImageRole].contains(role) {
+            let textes = [kAXDescriptionAttribute, kAXTitleAttribute, kAXValueAttribute].compactMap { lire(element, $0) as? String }
+            print("  \(role) \(textes) clavier=\(lire(element, kAXFocusedAttribute) as? Bool ?? false)")
+        }
+        for enfant in lire(element, kAXChildrenAttribute) as? [AXUIElement] ?? [] { decrire(enfant) }
+    }
+    decrire(AXUIElementCreateApplication(pid_t(options[2])!)); exit(0)
 case "echap": taper(53); exit(0)
 case "ecrire":
     for lettre in options[2] {
