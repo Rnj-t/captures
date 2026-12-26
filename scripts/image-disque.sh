@@ -54,6 +54,19 @@ insister mettre_en_page || echo "::warning::Le Finder n'a pas mis en page l'imag
 # Le Finder écrit la mise en page un peu après.
 for _ in $(seq 20); do [ -s "$volume/.DS_Store" ] && break; sleep 0.5; done
 rm -rf "$volume/.fseventsd" "$volume/.Trashes" 2>/dev/null || true; sync
-insister hdiutil detach -quiet "$volume"
-insister hdiutil convert -quiet -ov "$travail/brouillon.dmg" -format UDZO -o build/Captures.dmg
+# Sur une machine qui vient de démarrer, macOS garde parfois le volume occupé longtemps : une minute de patience.
+# Tout est déjà écrit par « sync » : l'éjection forcée, en dernier recours, ne perd rien.
+ejecter() {
+  local n
+  for n in $(seq 12); do
+    hdiutil detach "$volume" >/dev/null && return
+    [ "$n" != 1 ] || lsof "$volume" >&2 || true
+    sleep 5
+  done
+  echo "::warning::« $nom » est resté occupé : éjection forcée." >&2
+  hdiutil detach -force "$volume" >/dev/null
+}
+ejecter
+insister hdiutil convert -ov "$travail/brouillon.dmg" -format UDZO -o build/Captures.dmg >/dev/null
+hdiutil verify -quiet build/Captures.dmg || { echo "build/Captures.dmg est abîmée." >&2; exit 1; }
 echo "Prêt : build/Captures.dmg ($(stat -f %z build/Captures.dmg) octets)"
