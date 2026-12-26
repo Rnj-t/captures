@@ -23,7 +23,8 @@ Aucune dépendance externe n'est prévue.
 - Réagir aux événements, sans minuteur permanent.
 - Ne garder en mémoire que les vignettes ; lire l'original à l'ouverture.
 - Dans le plateau, ne créer que les vignettes proches de l'écran, et borner leur mémoire à 40 Mo. macOS relit l'image d'origine pour fabriquer chaque vignette, sans la garder.
-- Lire le texte d'une image une seule fois.
+- Dans l'aperçu, ne garder qu'une image à la fois, réduite à la taille de l'écran, et la libérer à la fermeture.
+- Lire le texte d'une image une seule fois : il est gardé en mémoire tant que l'app tourne.
 - Réserver le verre à la capsule, au plateau et aux cartes, sans l'appliquer à chaque vignette.
 
 ## Verre

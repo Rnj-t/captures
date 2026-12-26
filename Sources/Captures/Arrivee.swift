@@ -31,6 +31,7 @@ final class ArriveeControleur {
     private let coin: () -> Coin
     private let cadres: (CGSize) -> (carte: NSRect, etendu: NSRect)
     private let dire: (String, (() -> Void)?) -> Void
+    private let apercevoir: (URL) -> Void
     private let termine: () -> Void
     private var ouverte: (arrivee: Arrivee, panneau: PanneauVerre)?
     private var lecture: Task<Void, Never>?
@@ -45,11 +46,13 @@ final class ArriveeControleur {
 
     init(
         coin: @escaping () -> Coin, cadres: @escaping (CGSize) -> (carte: NSRect, etendu: NSRect),
-        dire: @escaping (String, (() -> Void)?) -> Void, termine: @escaping () -> Void
+        dire: @escaping (String, (() -> Void)?) -> Void, apercevoir: @escaping (URL) -> Void,
+        termine: @escaping () -> Void
     ) {
         self.coin = coin
         self.cadres = cadres
         self.dire = dire
+        self.apercevoir = apercevoir
         self.termine = termine
     }
 
@@ -147,11 +150,10 @@ final class ArriveeControleur {
 
     // MARK: Actions
 
-    /// L'aperçu de l'app arrive avec CAP-10. D'ici là, l'image s'ouvre dans l'app choisie par macOS.
     private func ouvrirImage() {
         guard let url = ouverte?.arrivee.vignette.id else { return }
-        guard NSWorkspace.shared.open(url) else { return dire("Impossible d'ouvrir la capture", nil) }
         fermer(.effacee)
+        apercevoir(url)
     }
 
     private func epingler() {

@@ -16,6 +16,11 @@ enum PressePapiers {
         }
     }
 
+    static func copier(texte: String) -> Bool {
+        NSPasteboard.general.clearContents()
+        return NSPasteboard.general.setString(texte, forType: .string)
+    }
+
     @concurrent
     private nonisolated static func lire(_ url: URL) async throws -> (donnees: Data, png: Bool) {
         if url.pathExtension.lowercased() == "png" { return (try Data(contentsOf: url), true) }

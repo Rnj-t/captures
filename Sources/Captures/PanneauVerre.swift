@@ -5,6 +5,8 @@ import SwiftUI
 /// Il ne reçoit le clavier que si on le demande.
 final class PanneauVerre: NSPanel {
     private let clavier: Bool
+    /// Reçoit le code de chaque touche ; renvoie vrai si elle est traitée.
+    var touche: (UInt16) -> Bool = { _ in false }
 
     init(contenu: some View, clavier: Bool = false, survol: Survol? = nil) {
         self.clavier = clavier
@@ -28,6 +30,11 @@ final class PanneauVerre: NSPanel {
     /// `cadre` : celui du verre, sans le bord réservé à l'ombre.
     func placer(_ cadre: NSRect) {
         setFrame(cadre.insetBy(dx: -Mesures.ombre, dy: -Mesures.ombre), display: true)
+    }
+
+    override func sendEvent(_ evenement: NSEvent) {
+        if evenement.type == .keyDown, touche(evenement.keyCode) { return }
+        super.sendEvent(evenement)
     }
 
     override var canBecomeKey: Bool { clavier }

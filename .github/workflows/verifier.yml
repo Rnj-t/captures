@@ -50,6 +50,8 @@ jobs:
         run: scripts/essayer-arrivee.sh
       - name: Essayer le plateau
         run: scripts/essayer-plateau.sh
+      - name: Essayer l'aperçu
+        run: scripts/essayer-apercu.sh
       - name: Essayer les réglages
         run: scripts/essayer-reglages.sh
       - name: Essayer le choix du dossier

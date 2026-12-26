@@ -11,8 +11,11 @@ final class CapsuleControleur {
     private var arrivee: ArriveeControleur!
     private var plateau: PlateauControleur!
     private var message: MessageControleur!
-    /// Faux tant qu'un redémarrage gênerait : plateau, carte ou message ouvert, ou capsule en déplacement.
-    var estAuRepos: Bool { !plateau.estOuvert && depart == nil && !arrivee.estOuverte && !message.estOuvert }
+    private var apercu: ApercuControleur!
+    /// Faux tant qu'un redémarrage gênerait : plateau, aperçu, carte ou message ouvert, ou capsule en déplacement.
+    var estAuRepos: Bool {
+        !plateau.estOuvert && !apercu.estOuvert && depart == nil && !arrivee.estOuverte && !message.estOuvert
+    }
     private var depart: (souris: NSPoint, origine: NSPoint)?
     private let occupe: () -> Bool
     private var menuOuvert = false
@@ -45,10 +48,17 @@ final class CapsuleControleur {
         message = MessageControleur(
             cadre: { [weak self] taille in self?.cadreMessage(taille) ?? .zero }, termine: termine
         )
+        apercu = ApercuControleur(
+            ecran: { [weak self] in self?.ecran },
+            dire: { [weak self] texte in self?.dire(texte) },
+            epinglee: { [weak self] url, oui in self?.plateau.epinglee(url, oui) },
+            termine: termine
+        )
         arrivee = ArriveeControleur(
             coin: { [modele] in modele.coin },
             cadres: { [weak self] taille in self?.cadresCarte(taille) ?? (.zero, .zero) },
             dire: { [weak self] texte, annuler in self?.dire(texte, annuler: annuler) },
+            apercevoir: { [weak self, modele] url in self?.apercu.ouvrir(url, dans: modele.dossier) },
             termine: termine
         )
         plateau = PlateauControleur(
@@ -59,6 +69,7 @@ final class CapsuleControleur {
             },
             dire: { [weak self] texte, annuler in self?.dire(texte, annuler: annuler) },
             reglages: reglages,
+            apercevoir: { [weak self] url, fiches in self?.apercu.ouvrir(url, parmi: fiches) },
             termine: termine
         )
         ranger(anime: false)
@@ -66,7 +77,10 @@ final class CapsuleControleur {
         NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.ranger(anime: false) }
+            MainActor.assumeIsolated {
+                self?.apercu.fermer() // Il occupe tout l'écran, qui vient de changer.
+                self?.ranger(anime: false)
+            }
         }
         for (nom, ouvert) in [(NSMenu.didBeginTrackingNotification, true), (NSMenu.didEndTrackingNotification, false)] {
             NotificationCenter.default.addObserver(forName: nom, object: nil, queue: .main) { [weak self] _ in
@@ -155,9 +169,9 @@ final class CapsuleControleur {
 
     // MARK: Position
 
-    private var zone: NSRect {
-        (capsule.screen ?? NSScreen.main ?? NSScreen.screens.first)?.visibleFrame ?? .zero
-    }
+    private var ecran: NSScreen? { capsule.screen ?? NSScreen.main ?? NSScreen.screens.first }
+
+    private var zone: NSRect { ecran?.visibleFrame ?? .zero }
 
     /// Cadre visible de la capsule une fois rangée, sans le bord réservé à l'ombre.
     private var cadreCapsule: NSRect {
@@ -217,7 +231,7 @@ final class CapsuleControleur {
 
     /// Montre la capture qui vient d'être enregistrée.
     func annoncer(_ url: URL, copiee: Bool) {
-        guard !plateau.estOuvert, depart == nil else { return }
+        guard !plateau.estOuvert, !apercu.estOuvert, depart == nil else { return }
         arrivee.montrer(url, copiee: copiee) { [weak self] in
             self?.reveiller()
             // La carte sort de derrière la capsule, qui reste cliquable.
@@ -230,7 +244,8 @@ final class CapsuleControleur {
     func dire(_ texte: String, annuler: (() -> Void)? = nil) {
         reveiller()
         message.dire(texte, annuler: annuler)
-        capsule.orderFrontRegardless()
+        // Pendant l'aperçu, la capsule reste sous le voile.
+        if !apercu.estOuvert { capsule.orderFrontRegardless() }
     }
 
     /// Cadre de la carte, et le même étendu jusqu'à la capsule, pour l'animer.
@@ -257,7 +272,7 @@ final class CapsuleControleur {
     }
 
     private func basculerPlateau() {
-        guard !plateau.estOuvert else { return plateau.fermer() }
+        guard !plateau.estOuvert else { return fermerPlateau() }
         fermerCarte()
         reveiller()
         plateau.ouvrir()
@@ -265,5 +280,9 @@ final class CapsuleControleur {
         capsule.orderFrontRegardless()
     }
 
-    func fermerPlateau() { plateau.fermer() }
+    /// Ferme aussi l'aperçu, ouvert au-dessus.
+    func fermerPlateau() {
+        apercu.fermer()
+        plateau.fermer()
+    }
 }

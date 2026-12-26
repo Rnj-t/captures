@@ -65,3 +65,8 @@ fermee "Supprimer"; images 4 "Supprimer"
 build/souris annuler "$app"; sleep 0.8
 images 5 "Annuler"; [ -f "$image" ] || echouer "Annuler : l'image n'a pas retrouvé sa place"
 echo "Supprimer, puis annuler : image remise en place"
+
+capturer; build/souris carte "$app" ouvrir; sleep 2; screencapture -x "$sortie/arrivee-apercu.png"
+fermee "Ouvrir l'aperçu"; build/souris apercu "$app" || echouer "Un clic sur la carte n'ouvre pas l'aperçu"
+build/souris echap; sleep 0.8; ! build/souris apercu "$app" || echouer "Échap n'a pas fermé l'aperçu"
+echo "Cliquer sur l'image : aperçu ouvert, puis fermé avec Échap"

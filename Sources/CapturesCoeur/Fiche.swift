@@ -71,3 +71,13 @@ public func nomDuJour(_ date: Date, maintenant: Date = .now, calendrier: Calenda
     let nom = format.string(from: date)
     return nom.prefix(1).uppercased() + nom.dropFirst()
 }
+
+/// Jour et heure, comme « Hier à 14:05 ».
+public func jourEtHeure(_ date: Date, maintenant: Date = .now, calendrier: Calendar = .current) -> String {
+    let format = DateFormatter()
+    format.locale = Locale(identifier: "fr_FR")
+    format.calendar = calendrier
+    format.timeZone = calendrier.timeZone
+    format.dateFormat = "HH:mm"
+    return nomDuJour(date, maintenant: maintenant, calendrier: calendrier) + " à " + format.string(from: date)
+}

@@ -105,6 +105,7 @@ final class PlateauControleur {
     private let cadres: () -> (plateau: NSRect, etendu: NSRect)
     private let dire: (String, (() -> Void)?) -> Void
     private let reglages: () -> Void
+    private let apercevoir: (URL, [Fiche]) -> Void
     private let termine: () -> Void
     private var ouvert: (plateau: Plateau, panneau: PanneauVerre)?
     private var finition: Task<Void, Never>?
@@ -115,12 +116,14 @@ final class PlateauControleur {
 
     init(
         modele: Modele, cadres: @escaping () -> (plateau: NSRect, etendu: NSRect),
-        dire: @escaping (String, (() -> Void)?) -> Void, reglages: @escaping () -> Void, termine: @escaping () -> Void
+        dire: @escaping (String, (() -> Void)?) -> Void, reglages: @escaping () -> Void,
+        apercevoir: @escaping (URL, [Fiche]) -> Void, termine: @escaping () -> Void
     ) {
         self.modele = modele
         self.cadres = cadres
         self.dire = dire
         self.reglages = reglages
+        self.apercevoir = apercevoir
         self.termine = termine
     }
 
@@ -168,13 +171,15 @@ final class PlateauControleur {
 
     // MARK: Actions
 
-    /// L'aperçu de l'app arrive avec CAP-10. D'ici là, l'image s'ouvre dans l'app choisie par macOS.
-    /// Pendant une sélection, un clic coche ou décoche.
+    /// Ouvre l'aperçu ; les flèches y suivent l'ordre du plateau. Pendant une sélection, un clic coche ou décoche.
     func ouvrirImage(_ url: URL) {
         guard let plateau = ouvert?.plateau else { return }
         guard plateau.selection.isEmpty else { return plateau.cocher(url) }
-        if !NSWorkspace.shared.open(url) { dire("Impossible d'ouvrir la capture", nil) }
+        apercevoir(url, plateau.disposition.tuiles.map(\.fiche))
     }
+
+    /// L'épingle a été changée dans l'aperçu.
+    func epinglee(_ url: URL, _ oui: Bool) { ouvert?.plateau.epingler([url], oui) }
 
     func copier(_ urls: [URL]) {
         guard !urls.isEmpty else { return }

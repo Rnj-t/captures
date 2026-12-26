@@ -66,6 +66,7 @@ case "carte":
     case "supprimer": cliquer(CGPoint(x: carte.maxX - 74, y: bas))
     case "copier": cliquer(CGPoint(x: carte.maxX - 30, y: bas))
     case "survoler": envoyer(.mouseMoved, milieu)
+    case "ouvrir": cliquer(milieu)
     case "glisser":
         let fin = CGPoint(x: ecran.frame.midX - 100, y: ecran.frame.midY)
         tracer(de: milieu, a: fin)
@@ -82,6 +83,21 @@ case "plateau":
     func survoler() { envoyer(.mouseMoved, CGPoint(x: vignette.midX, y: vignette.midY)); usleep(400_000) }
     switch options[3] {
     case "survoler": survoler()
+    case "ouvrir": survoler(); cliquer(CGPoint(x: vignette.midX, y: vignette.midY))
+    case "double":
+        survoler()
+        for clics in 1...2 {
+            for type in [CGEventType.leftMouseDown, .leftMouseUp] {
+                let evenement = CGEvent(
+                    mouseEventSource: nil, mouseType: type,
+                    mouseCursorPosition: CGPoint(x: vignette.midX, y: vignette.midY), mouseButton: .left
+                )
+                evenement?.setIntegerValueField(.mouseEventClickState, value: Int64(clics))
+                evenement?.post(tap: .cghidEventTap)
+                usleep(20_000)
+            }
+            usleep(200_000)
+        }
     case "copier": survoler(); cliquer(CGPoint(x: vignette.maxX - 22, y: vignette.minY + 22))
     case "cocher": survoler(); cliquer(CGPoint(x: vignette.minX + 22, y: vignette.maxY - 22))
     case "voisine": // Pendant une sélection, un clic sur l'image la coche.
@@ -153,6 +169,11 @@ case "annuler":
     cliquer(CGPoint(x: message.maxX - 45, y: message.midY)); exit(0)
 case "raccourci": taper(19, [.maskCommand, .maskShift]); exit(0)
 case "echap": taper(53); exit(0)
+case "gauche": taper(123); exit(0)
+case "droite": taper(124); exit(0)
+case "apercu": // Réussit si l'aperçu, qui couvre l'écran, est ouvert.
+    exit(fenetres(options[2]).contains { $0.width == ecran.frame.width - 48 } ? 0 : 1)
+case "voile": cliquer(CGPoint(x: 30, y: ecran.frame.midY)); exit(0)
 case "ecran": cliquer(CGPoint(x: ecran.frame.midX, y: ecran.frame.midY)); exit(0)
 case "zone":
     let n = options[2...5].map { CGFloat(Double($0)!) }

@@ -29,6 +29,9 @@ final class Passage {
 
     init() { etape = Self.sansMouvement ? .visible : .avant }
 
+    /// À appeler quand l'élément apparaît, s'il anime lui-même ses étapes.
+    func montrer() { if etape == .avant { etape = .visible } }
+
     /// Joue la sortie, puis ferme le panneau. Il n'intercepte plus rien pendant ce temps.
     func quitter(_ sortie: Etape, panneau: PanneauVerre, termine: @escaping () -> Void) {
         panneau.ignoresMouseEvents = true
@@ -83,7 +86,7 @@ private struct EffetPassage: ViewModifier {
             .scaleEffect(echelle, anchor: passage.etape == .effacee ? .center : capsule)
             .offset(y: passage.etape == .avant ? (enHaut ? -26 : 26) : 0)
             .animation(mouvement, value: passage.etape)
-            .onAppear { if passage.etape == .avant { passage.etape = .visible } }
+            .onAppear { passage.montrer() }
     }
 }
 
