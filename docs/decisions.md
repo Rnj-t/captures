@@ -43,6 +43,7 @@ Décisions prises le 25 décembre 2026.
 | Désinstallation, disque débranché | L’app prévient que les captures du disque y resteront, et demande s’il faut garder ou supprimer celles qui attendent dans Images | CAP-21 |
 | Désinstallation incomplète | Un élément qui n’a pas pu être supprimé est marqué d’une croix ; si c’est l’application, l’app demande de la mettre soi-même à la corbeille | CAP-21 |
 | Désinstalleur séparé | Fourni dans l’image disque. Il nettoie ce qui reste quand l’app a été jetée directement à la corbeille, sans rien installer | CAP-22 |
+| Désinstalleur séparé, app encore installée | Il ne supprime rien et renvoie vers les réglages de l’app | CAP-22 |
 | Repère rouge d’autorisation | Reste visible sur la capsule réduite, puis passe sur le bouton de capture au réveil | CAP-28 |
 | Signature | Locale, sans compte Apple Developer payant | CAP-20 |
 
