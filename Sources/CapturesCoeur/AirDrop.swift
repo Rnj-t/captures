@@ -21,7 +21,8 @@ public enum AirDrop {
 
         public func rendre() throws {
             let dossier = origine.deletingLastPathComponent()
-            try FileManager.default.moveItem(at: url, to: Emplacement.libre(origine.lastPathComponent, dans: dossier))
+            // Sous son nom d'origine, même si l'image a été rangée sous un autre.
+            try Emplacement.transferer(url, vers: dossier, nom: origine.lastPathComponent)
         }
     }
 
@@ -53,9 +54,8 @@ public enum AirDrop {
         return images.compactMap { image in
             // Posée avant le déplacement : le plateau lit la date dès l'arrivée de l'image.
             Marque.ecrire(marque, String(Int(image.heure.timeIntervalSince1970)), sur: image.url)
-            let arrivee = Emplacement.libre(image.url.lastPathComponent, dans: dossier)
             do {
-                try FileManager.default.moveItem(at: image.url, to: arrivee)
+                let arrivee = try Emplacement.transferer(image.url, vers: dossier)
                 return Recue(origine: image.url, url: arrivee, heure: image.heure)
             } catch {
                 Marque.retirer(marque, de: image.url)

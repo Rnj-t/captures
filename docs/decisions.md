@@ -15,7 +15,7 @@ Décisions prises le 25 décembre 2026.
 | Raccourci | `⇧⌘2`, modifiable dans les réglages. Il faut ⌘ ou ⌃, mais pas ⌘ seul : `⌘C` cesserait de marcher dans les autres apps | MAC-4, MAC-17 |
 | Autorisation d'écran | Expliquée au premier lancement, puis au clic sur le bouton de capture | MAC-5 |
 | Dossier | Choisi au premier lancement. Une app déjà utilisée garde Images/Captures, sans question | MAC-13 |
-| Disque débranché | Les captures vont dans « Captures en attente », dans Images, et rejoignent le disque à son retour. L’app le dit au débranchement | MAC-13 |
+| Disque débranché | Les captures vont dans « Captures en attente », dans Images, et rejoignent le disque à son retour. L’app le dit au débranchement. Une copie interrompue reprend sans perte ni doublon | MAC-13, MAC-14 |
 | Changer de dossier | L’app propose de déplacer les captures ou de les laisser en place. Aucun fichier n’est remplacé | MAC-17 |
 | Copie automatique | Réglable, désactivée au départ, jamais pour AirDrop | MAC-12 |
 | AirDrop | Les images reçues de l'iPhone rejoignent les captures, une fois la réception activée, au premier lancement ou dans les réglages | MAC-15, MAC-16 |

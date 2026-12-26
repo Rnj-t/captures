@@ -56,3 +56,42 @@ hdiutil attach -quiet "$temporaire/disque.dmg"; contient "$volume/Captures" 2 "D
 [ ! -e "$attente" ] || echouer "Le dossier d'attente est resté"
 contient "$images" $((avant + 1)) "Images/Captures"
 echo "Disque : la capture a attendu dans Images, puis l'a rejoint"
+quitter
+
+# Une copie coupée au milieu, d'abord par le départ du disque, puis par l'arrêt brutal de l'app.
+hdiutil create -quiet -size 900m -type SPARSE -fs HFS+ -volname CapturesLent "$temporaire/lent"
+lent=/Volumes/CapturesLent; total=120
+arrivees() { { ls "$1" 2>/dev/null || true; } | { grep -c '^essai .*png$' || true; }; }
+preparer() {
+  mkdir -p "$attente"
+  for i in $(seq -w $total); do head -c 5000000 /dev/urandom > "$attente/essai $i.png"; done
+  (cd "$attente" && shasum essai*.png) > "$temporaire/sommes"
+}
+# Attend le début de la copie, puis la coupe.
+couper() {
+  for _ in $(seq 2000); do [ "$(arrivees "$lent/Captures")" -ge 3 ] && break; sleep 0.01; done
+  "$@"; sleep 1
+  echo "  Coupée : $(arrivees "$attente") image(s) encore en attente"
+  [ "$(arrivees "$attente")" -gt 0 ] || echouer "La copie s'est terminée avant la coupure"
+}
+completes() {
+  for _ in $(seq 120); do [ -e "$attente" ] || break; sleep 0.5; done
+  [ ! -e "$attente" ] || echouer "$1 : $(arrivees "$attente") image(s) encore en attente"
+  (cd "$lent/Captures" && shasum -c --quiet "$temporaire/sommes") || echouer "$1 : image perdue ou abîmée"
+  [ "$(ls -A "$lent/Captures" | grep -vc '^\._\|^\.DS_Store$')" = "$total" ] || { ls -A "$lent/Captures"; echouer "$1 : doublon ou copie oubliée"; }
+}
+trap 'screencapture -x "$sortie/dossier-fin.png" || true; tail -5 "$HOME/Library/Logs/Captures.log" 2>/dev/null || true; [ -z "$app" ] || kill $app 2>/dev/null || true; hdiutil detach -force "$volume" >/dev/null 2>&1 || true; hdiutil detach -force "$lent" >/dev/null 2>&1 || true; rm -f "$attente"/essai*.png; rmdir "$attente" 2>/dev/null || true; defaults delete $domaine dossier 2>/dev/null || true' EXIT
+
+lancer -dossier "$lent/Captures" -autorisationExpliquee YES
+preparer; hdiutil attach -quiet "$temporaire/lent.sparseimage"
+couper hdiutil detach -force -quiet "$lent"
+hdiutil attach -quiet "$temporaire/lent.sparseimage"; completes "Disque débranché pendant la copie"
+echo "Disque débranché pendant la copie : $total images intactes, sans doublon"
+quitter; rm -rf "$lent/Captures"
+
+preparer
+build/Captures.app/Contents/MacOS/Captures -coin basDroite -dossier "$lent/Captures" -autorisationExpliquee YES & app=$!
+couper kill -9 $app; wait $app 2>/dev/null || true
+lancer -dossier "$lent/Captures" -autorisationExpliquee YES; completes "App arrêtée pendant la copie"
+echo "App arrêtée pendant la copie : $total images intactes, sans doublon"
+quitter; app=

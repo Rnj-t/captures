@@ -52,6 +52,7 @@ Fichiers créés hors du dossier des captures, à supprimer à la désinstallati
 - `~/Library/Application Support/Captures` : les mises à jour téléchargées et `textes.json`, le texte lu dans les images. Lui seul contient des données privées : il n'est lisible que par l'utilisateur, n'est pas sauvegardé et oublie les images supprimées à la prochaine ouverture du plateau ;
 - `~/Library/Logs/Captures.log` : le journal ;
 - `Captures-copie`, dans le dossier temporaire : les photos HEIC copiées en JPEG avec d'autres images. Remplacé à la copie suivante ;
+- `.captures-copie-…`, dans le dossier des captures : une copie en cours d'un disque à l'autre. L'original n'est supprimé qu'une fois la copie complète et écrite sur le disque. Une copie interrompue est retirée au déplacement suivant.
 - `Captures en attente`, dans Images : des captures, seulement si un disque externe est débranché. À traiter comme les autres captures, selon le choix de les garder ou non.
 
 La liste est tenue dans `Desinstallation.Traces`, avec les dossiers que macOS peut créer au nom de l'app (caches et état des fenêtres). `Captures-signature` n'y est pas.

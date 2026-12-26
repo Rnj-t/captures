@@ -1,6 +1,6 @@
-import CapturesCoeur
 import Foundation
 import Testing
+@testable import CapturesCoeur
 
 struct ReglagesTests {
     private let commande = Combinaison.commande, majuscule = Combinaison.majuscule
@@ -78,5 +78,79 @@ struct ReglagesTests {
         #expect(try Data(contentsOf: nouveau.appending(path: "1.png")) == Data("deja".utf8))
         #expect(Epingle.lire(nouveau.appending(path: "2.png")))
         #expect(try fichiers.contentsOfDirectory(atPath: ancien.path) == ["notes.txt"])
+    }
+
+    // MARK: D'un disque à l'autre
+
+    @Test func reprendUneCopieInterrompueSansDoublon() throws {
+        try avecDeuxDossiers { ancien, nouveau in
+            // Coupée au milieu : une copie cachée et incomplète est restée.
+            let coupee = ancien.appending(path: "1.png")
+            try Data("complete".utf8).write(to: coupee)
+            try Epingle.ecrire(true, sur: coupee)
+            try Data("comp".utf8).write(to: nouveau.appending(path: Emplacement.prefixe + "1.png"))
+            #expect(Inventaire.lire(nouveau).nombre == 0)
+            try Emplacement.copierPuisRetirer(coupee, vers: nouveau, nom: "1.png", reprise: true)
+            // Coupée juste avant la suppression de l'original : la copie est déjà complète, sous un autre nom.
+            let copiee = ancien.appending(path: "2.png")
+            try Data("b".utf8).write(to: copiee)
+            try Data("autre".utf8).write(to: nouveau.appending(path: "2.png"))
+            try Data("b".utf8).write(to: nouveau.appending(path: "2 2.png"))
+            try Emplacement.copierPuisRetirer(copiee, vers: nouveau, nom: "2.png", reprise: true)
+
+            #expect(try contenu(nouveau) == ["1.png", "2 2.png", "2.png"])
+            #expect(try Data(contentsOf: nouveau.appending(path: "1.png")) == Data("complete".utf8))
+            #expect(Epingle.lire(nouveau.appending(path: "1.png")))
+            #expect(try contenu(ancien).isEmpty)
+        }
+    }
+
+    @Test func gardeDeuxImagesIdentiquesHorsReprise() throws {
+        try avecDeuxDossiers { ancien, nouveau in
+            try Data("a".utf8).write(to: ancien.appending(path: "1.png"))
+            try Data("a".utf8).write(to: nouveau.appending(path: "1.png"))
+            try Emplacement.copierPuisRetirer(ancien.appending(path: "1.png"), vers: nouveau, nom: "1.png", reprise: false)
+            #expect(try contenu(nouveau) == ["1 2.png", "1.png"])
+        }
+    }
+
+    @Test func unEchecLaisseLOriginalSeul() throws {
+        try avecDeuxDossiers { ancien, nouveau in
+            let image = ancien.appending(path: "1.png")
+            try Data("a".utf8).write(to: image)
+            // L'original ne peut pas être supprimé.
+            chmod(ancien.path(percentEncoded: false), 0o555)
+            defer { chmod(ancien.path(percentEncoded: false), 0o755) }
+            #expect(throws: (any Error).self) {
+                try Emplacement.copierPuisRetirer(image, vers: nouveau, nom: "1.png", reprise: true)
+            }
+            #expect(try contenu(nouveau).isEmpty)
+            #expect(try contenu(ancien) == ["1.png"])
+        }
+    }
+
+    @Test func uneCaptureSurvitAuDepartDuDisque() throws {
+        let absent = URL(filePath: "/Volumes/\(UUID().uuidString)/Captures"), attente = URL(filePath: "/a/attente")
+        let ecrire = { (dossier: URL) throws -> URL in
+            guard dossier == attente else { throw CocoaError(.fileWriteUnknown) }
+            return dossier
+        }
+        #expect(try Emplacement.enregistrer(dans: absent, attente: attente, ecrire) == attente)
+        // Le disque est là : l'erreur est signalée.
+        #expect(throws: CocoaError.self) {
+            try Emplacement.enregistrer(dans: URL(filePath: "/a/Captures"), attente: attente, ecrire)
+        }
+    }
+
+    private func contenu(_ dossier: URL) throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: dossier.path(percentEncoded: false)).sorted()
+    }
+
+    private func avecDeuxDossiers(_ essai: (URL, URL) throws -> Void) throws {
+        let racine = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: racine) }
+        let ancien = racine.appending(path: "ancien"), nouveau = racine.appending(path: "nouveau")
+        for dossier in [ancien, nouveau] { try FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true) }
+        try essai(ancien, nouveau)
     }
 }

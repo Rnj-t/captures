@@ -98,7 +98,10 @@ final class Capture {
         reglages.captureResolution = .best
         reglages.showsCursor = false
         let image = try await SCScreenshotManager.captureImage(contentFilter: filtre, configuration: reglages)
-        return try ecrire(image, echelle: echelle, dans: dossier)
+        // Le disque a pu partir depuis le début de la capture.
+        return try Emplacement.enregistrer(dans: dossier, attente: Emplacement.attente(dans: .picturesDirectory)) {
+            try ecrire(image, echelle: echelle, dans: $0)
+        }
     }
 
     private nonisolated static func ecrire(_ image: CGImage, echelle: CGFloat, dans dossier: URL) throws -> URL {
