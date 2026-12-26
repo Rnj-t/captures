@@ -55,12 +55,14 @@ La liste est tenue dans `Desinstallation.Traces`, avec les dossiers que macOS pe
 
 Ordre de la désinstallation : captures, ouverture à la connexion (`SMAppService.mainApp.unregister()`), autorisations (`tccutil reset All`), fichiers, puis l'app elle-même. Un court script attend la fermeture de l'app pour retirer ce que macOS aurait réécrit entre-temps.
 
+Le désinstalleur séparé est le même programme, dans une app à part qui porte la clé `DesinstalleurSepare`. Il garde l'identifiant de Captures : `tccutil` refuse un identifiant que macOS ne connaît plus. Si l'app est encore installée, il renvoie vers ses réglages.
+
 ## Livraison
 
 La méthode vient de [Presse-papiers](https://github.com/Rnj-t/presse-papiers-macos).
 
 1. Chaque envoi sur une branche est testé, construit et essayé sur une machine macOS de GitHub.
-2. Chaque envoi sur `main` publie en plus une version numérotée, comme `v0.1.0-57`.
+2. Chaque envoi sur `main` publie en plus une version numérotée, comme `v0.1.0-57`, avec `Captures.dmg` pour installer et `Captures.zip` pour les mises à jour.
 3. L'app installée cherche une nouvelle version environ toutes les six heures. macOS choisit le moment, sans minuteur dans l'app.
 4. Elle vérifie l'empreinte et la signature du fichier, se ferme, est remplacée, puis se relance. Si la nouvelle version ne démarre pas, l'ancienne est remise en place.
 

@@ -12,7 +12,7 @@ if CommandLine.arguments.dropFirst().first == Lecteur.option {
 // Écrire à un lecteur qui s'est arrêté doit donner une erreur, et non fermer l'app.
 signal(SIGPIPE, SIG_IGN)
 
-let delegue = Delegue()
+let delegue: any NSApplicationDelegate = DelegueDesinstalleur.estDemande ? DelegueDesinstalleur() : Delegue()
 NSApplication.shared.delegate = delegue
 NSApplication.shared.setActivationPolicy(.accessory)
 NSApplication.shared.run()

@@ -68,8 +68,15 @@ jobs:
       - name: Essayer la désinstallation
         if: ${{ !cancelled() }}
         run: scripts/essayer-desinstallation.sh
+      - name: Essayer le désinstalleur séparé
+        if: ${{ !cancelled() }}
+        run: scripts/essayer-desinstalleur.sh
       # En zip : sinon, les droits d'exécution se perdent.
-      - run: ditto -c -k --keepParent build/Captures.app build/a-signer.zip
+      - run: |
+          mkdir build/a-signer
+          ditto build/Captures.app build/a-signer/Captures.app
+          ditto "build/Désinstaller Captures.app" "build/a-signer/Désinstaller Captures.app"
+          ditto -c -k build/a-signer build/a-signer.zip
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: app
@@ -106,15 +113,18 @@ jobs:
         run: scripts/importer-certificat.sh
         env:
           CERTIFICAT: ${{ secrets.CERTIFICAT }}
-      # La même app que celle des essais : seule la signature change.
-      - name: Signer l'app
+      # Les mêmes apps que celles des essais : seule la signature change.
+      - name: Signer les apps
         if: steps.signature.outputs.publiable == 'oui'
         run: |
           ditto -x -k build/a-signer.zip build
-          codesign --force --options runtime --sign "$SIGNATURE" build/Captures.app
-          codesign --verify --strict build/Captures.app
+          for app in build/Captures.app "build/Désinstaller Captures.app"; do
+            codesign --force --options runtime --sign "$SIGNATURE" "$app"
+            codesign --verify --strict "$app"
+          done
           [ "$(plutil -extract CFBundleVersion raw build/Captures.app/Contents/Info.plist)" = "$NUMERO" ]
           ditto -c -k --keepParent build/Captures.app build/Captures.zip
+          scripts/image-disque.sh
       - name: Publier l'app
         if: steps.signature.outputs.publiable == 'oui'
         env:
@@ -128,9 +138,9 @@ jobs:
           {
             echo "- $(git log -1 --format=%s | sed -E 's/ \(#[0-9]+\)$//')"
             echo
-            echo "Pour installer : téléchargez \`Captures.zip\`, puis suivez la [présentation]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY#installer). Une app déjà installée se met à jour toute seule."
+            echo "Pour installer : téléchargez \`Captures.dmg\`, puis suivez la [présentation]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY#installer). Une app déjà installée se met à jour toute seule."
           } > build/note.md
-          gh release create "v$version-$NUMERO" build/Captures.zip --target "$GITHUB_SHA" --title "$version ($NUMERO)" --notes-file build/note.md --latest
+          gh release create "v$version-$NUMERO" build/Captures.zip build/Captures.dmg --target "$GITHUB_SHA" --title "$version ($NUMERO)" --notes-file build/note.md --latest
       - name: Rappeler le secret manquant
         if: steps.signature.outputs.publiable != 'oui'
         run: echo "::warning::Le secret CERTIFICAT est absent. L'app est construite et essayée, mais pas publiée."
