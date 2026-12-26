@@ -5,7 +5,7 @@ jobs:
   image:
     runs-on: macos-26
     timeout-minutes: 10
-    strategy: {fail-fast: false, matrix: {essai: [ancien, neuf-1, neuf-2, neuf-3]}}
+    strategy: {fail-fast: false, matrix: {essai: [a, b]}}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with: {persist-credentials: false}
@@ -14,4 +14,9 @@ jobs:
       - run: |
           ditto -x -k build/a-signer.zip build
           for app in build/Captures.app "build/Désinstaller Captures.app"; do codesign --force --options runtime --sign - "$app"; done
-          case "${{ matrix.essai }}" in ancien) scripts/ancien.sh;; *) scripts/image-disque.sh;; esac
+          echo "### nouveau, machine neuve"; scripts/image-disque.sh
+          echo "### ancien, disque occupé"; scripts/occuper.sh & if scripts/ancien.sh; then echo "ANCIEN : réussi"; else echo "ANCIEN : échoue"; fi; wait
+          for d in $(hdiutil info | awk '/^\/dev\/disk[0-9]+\t/ {print $1}'); do hdiutil detach -force "$d" || true; done
+          for n in 1 2; do echo "### nouveau, disque occupé $n"; rm -f build/Captures.dmg; scripts/occuper.sh & scripts/image-disque.sh; wait; done
+          hdiutil attach -readonly -nobrowse build/Captures.dmg >/dev/null; ls -A "/Volumes/Installer Captures"; codesign --verify --strict "/Volumes/Installer Captures/Captures.app"
+          echo "### TOUT RÉUSSI"

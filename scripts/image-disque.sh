@@ -6,7 +6,8 @@ cd "$(dirname "$0")/.."
 nom="Installer Captures"; volume="/Volumes/$nom"
 [ ! -e "$volume" ] || { echo "Éjectez d'abord « $nom »." >&2; exit 1; }
 travail=$(mktemp -d); contenu="$travail/contenu"; mkdir -p "$contenu/.fond"
-trap 'hdiutil detach -force "$volume" >/dev/null 2>&1 || true; rm -rf "${travail:?}"' EXIT
+disque=""
+trap '[ -z "$disque" ] || hdiutil detach -force "$disque" >/dev/null 2>&1 || true; rm -rf "${travail:?}"' EXIT
 for app in "Captures.app" "Désinstaller Captures.app"; do
   codesign --verify --strict "build/$app"
   ditto "build/$app" "$contenu/$app"
@@ -18,7 +19,9 @@ tiffutil -cathidpicheck "$travail/fond.png" "$travail/fond@2x.png" -out "$conten
 # Les outils échouent parfois quand macOS examine encore les fichiers : trois essais.
 insister() { local n; for n in 1 2 3; do "$@" && return; sleep 5; done; return 1; }
 insister hdiutil create -quiet -ov -volname "$nom" -srcfolder "$contenu" -fs HFS+ -format UDRW "$travail/brouillon.dmg"
-insister hdiutil attach -quiet -readwrite -noautoopen "$travail/brouillon.dmg"
+insister hdiutil attach -readwrite -noautoopen "$travail/brouillon.dmg" > "$travail/disque"
+disque=$(awk '/^\/dev\/disk/ { print $1; exit }' "$travail/disque")
+[ -n "$disque" ] && [ -d "$volume" ] || { echo "L'image disque ne s'est pas ouverte." >&2; exit 1; }
 
 mettre_en_page() {
   osascript - "$nom" <<'FINDER'
@@ -54,19 +57,19 @@ insister mettre_en_page || echo "::warning::Le Finder n'a pas mis en page l'imag
 # Le Finder écrit la mise en page un peu après.
 for _ in $(seq 20); do [ -s "$volume/.DS_Store" ] && break; sleep 0.5; done
 rm -rf "$volume/.fseventsd" "$volume/.Trashes" 2>/dev/null || true; sync
-# Sur une machine qui vient de démarrer, macOS garde parfois le volume occupé longtemps : une minute de patience.
-# Tout est déjà écrit par « sync » : l'éjection forcée, en dernier recours, ne perd rien.
+# macOS démonte parfois le volume sans pouvoir éjecter le disque, encore occupé. Réessayer sur le volume, déjà parti,
+# échouerait toujours : on vise le disque. Tout est écrit par « sync » : l'éjection forcée, en dernier recours, ne perd rien.
 ejecter() {
   local n
   for n in $(seq 12); do
-    hdiutil detach "$volume" >/dev/null && return
-    [ "$n" != 1 ] || lsof "$volume" >&2 || true
+    hdiutil detach "$disque" >/dev/null && return
+    [ -e "$disque" ] || return 0
     sleep 5
   done
-  echo "::warning::« $nom » est resté occupé : éjection forcée." >&2
-  hdiutil detach -force "$volume" >/dev/null
+  echo "::warning::$disque est resté occupé : éjection forcée." >&2
+  hdiutil detach -force "$disque" >/dev/null
 }
-ejecter
+ejecter; disque=""
 insister hdiutil convert -ov "$travail/brouillon.dmg" -format UDZO -o build/Captures.dmg >/dev/null
 hdiutil verify -quiet build/Captures.dmg || { echo "build/Captures.dmg est abîmée." >&2; exit 1; }
 echo "Prêt : build/Captures.dmg ($(stat -f %z build/Captures.dmg) octets)"
