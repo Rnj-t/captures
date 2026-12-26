@@ -30,7 +30,8 @@ public struct PlanEcrans: Equatable, Sendable {
             return
         }
         let plusLarge = ecrans.map(\.width).max() ?? tout.width
-        let echelle = min(320 / tout.width, 200 / tout.height, 132 / plusLarge)
+        // Quatre moniteurs alignés, ou empilés, gardent des miniatures lisibles.
+        let echelle = min(480 / tout.width, 280 / tout.height, 132 / plusLarge)
         let miniatures = ecrans.map { CGSize(width: ($0.width * echelle).rounded(), height: ($0.height * echelle).rounded()) }
         let tailles = miniatures.map {
             CGSize(width: max($0.width, Self.largeurNom) + 2 * Self.marge, height: $0.height + Self.legende + 2 * Self.marge)

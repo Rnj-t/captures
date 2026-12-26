@@ -81,7 +81,7 @@ done
 # Deux moniteurs, le second simulé à droite du premier : « Écran » demande lequel, et chacun donne la même image que macOS.
 kill $app; wait $app 2>/dev/null || true
 clang -fobjc-arc -framework Foundation -framework CoreGraphics Tests/Rendu/moniteur.m -o build/moniteur
-build/moniteur & moniteur=$!
+build/moniteur 1 & moniteur=$!
 trap 'screencapture -x "$sortie/capture-fin.png" || true; tail -5 "$HOME/Library/Logs/Captures.log" 2>/dev/null || true; kill $app $decor $moniteur 2>/dev/null || true' EXIT
 sleep 4; build/souris eloigner; sleep 1
 screencapture -x "$sortie/reference-ecran-1.png" "$sortie/reference-ecran-2.png"
@@ -95,14 +95,14 @@ for disposition in pastilles ligne colonne; do
 
   # Échap, puis le départ du pointeur, referment le plan sans rien enregistrer.
   build/souris echap; sleep 0.8
-  if build/souris nommer "$app" "Capturer : Moniteur simulé" >/dev/null; then echo "$disposition : Échap ne ferme pas le plan" >&2; exit 1; fi
+  if build/souris nommer "$app" "Capturer : Moniteur simulé 1" >/dev/null; then echo "$disposition : Échap ne ferme pas le plan" >&2; exit 1; fi
   build/souris eloigner; sleep 1.5
   build/souris survoler-plus; build/souris nommer "$app" "Capturer : Écran"; sleep 1
   build/souris eloigner; sleep 1.5
-  if build/souris nommer "$app" "Capturer : Moniteur simulé" >/dev/null; then echo "$disposition : le plan reste ouvert" >&2; exit 1; fi
+  if build/souris nommer "$app" "Capturer : Moniteur simulé 1" >/dev/null; then echo "$disposition : le plan reste ouvert" >&2; exit 1; fi
 
   rang=0
-  for nom in "$principal" "Moniteur simulé"; do
+  for nom in "$principal" "Moniteur simulé 1"; do
     rang=$((rang + 1))
     build/souris eloigner; sleep 1.5
     build/souris survoler-plus; build/souris nommer "$app" "Capturer : Écran"; sleep 1
@@ -115,5 +115,30 @@ for disposition in pastilles ligne colonne; do
   echo "$disposition : chacun des deux moniteurs, exact"
   kill $app; wait $app 2>/dev/null || true
 done
+kill $moniteur; wait $moniteur 2>/dev/null || true
+
+# Quatre moniteurs : à droite, à gauche et au-dessus du vrai. Chacun a sa taille, qui dit lequel a été capturé.
+sleep 2
+build/moniteur 3 & moniteur=$!
+sleep 5; build/souris eloigner; sleep 1
+screencapture -x "$sortie"/reference-quatre-{1,2,3,4}.png
+largeur() { sips -g pixelWidth "$1" | awk '/pixelWidth/ {print $2}'; }
+build/Captures.app/Contents/MacOS/Captures -dossier "$dossier" -coin basDroite -autorisationExpliquee YES -deploiement pastilles & app=$!
+sleep 2.5
+for choix in "$principal|$(largeur "$sortie/reference-ecran-1.png")" "Moniteur simulé 1|1280" "Moniteur simulé 2|1152" "Moniteur simulé 3|1440"; do
+  nom=${choix%|*}; attendue=${choix#*|}
+  build/souris eloigner; sleep 1.5
+  build/souris survoler-plus; build/souris nommer "$app" "Capturer : Écran"; sleep 1.5
+  screencapture -x "$sortie/plan-quatre.png"
+  build/souris nommer "$app" "=Capturer : $nom"
+  nombre=$((nombre + 1)); attendre $nombre
+  obtenue=$(largeur "$(derniere)")
+  [ "$obtenue" = "$attendue" ] || { echo "$nom : largeur $obtenue, attendu $attendue" >&2; exit 1; }
+  for reference in "$sortie"/reference-quatre-*.png; do
+    if [ "$(largeur "$reference")" = "$attendue" ]; then build/comparer "$(derniere)" "$reference"; fi
+  done
+  fermer_carte
+done
+echo "Quatre moniteurs : chacun exact"
 kill $moniteur; wait $moniteur 2>/dev/null || true
 echo "App active : $(lsappinfo info -only name "$(lsappinfo front)")"

@@ -11,6 +11,9 @@ struct PlanEcransTests {
         [portable, CGRect(x: 1512, y: -400, width: 1080, height: 1920), CGRect(x: -1920, y: 100, width: 1920, height: 1080)],
         [portable, CGRect(x: 0, y: 982, width: 1080, height: 1920), CGRect(x: 1512, y: 0, width: 5120, height: 1440),
          CGRect(x: 1080, y: 1440, width: 3840, height: 2160)],
+        (0..<4).map { CGRect(x: 2560 * $0, y: 0, width: 2560, height: 1440) },
+        (0..<4).map { CGRect(x: 0, y: 1440 * $0, width: 2560, height: 1440) },
+        (0..<4).map { CGRect(x: 2560 * ($0 % 2), y: 1440 * ($0 / 2), width: 2560, height: 1440) },
     ]
 
     @Test(arguments: dispositions)
@@ -27,7 +30,8 @@ struct PlanEcransTests {
                 if ecrans[a.rang].minY >= ecrans[b.rang].maxY { #expect(a.cadre.maxY < b.cadre.minY) }
             }
         }
-        #expect(plan.taille.width < 520 && plan.taille.height < 360)
+        #expect(plan.taille.width < 620 && plan.taille.height < 480)
+        #expect(plan.cases.allSatisfy { max($0.miniature.width, $0.miniature.height) >= 48 })
     }
 
     @Test func sansMoniteur() { #expect(PlanEcrans([]).taille == .zero) }
