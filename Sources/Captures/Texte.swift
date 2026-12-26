@@ -1,7 +1,6 @@
 import CapturesCoeur
 import Foundation
 import Observation
-import Vision
 
 /// Texte contenu dans les captures, lu sur le Mac et gardé dans un index.
 /// Les images ne sont lues que pendant que le plateau ou l'aperçu est ouvert : au repos, l'app ne calcule rien.
@@ -16,6 +15,7 @@ final class Textes {
     @ObservationIgnored private var modifie = false
     /// Images impossibles à lire, à ne pas réessayer sans fin.
     @ObservationIgnored private var echecs: Set<URL> = []
+    @ObservationIgnored private let lecteur = LecteurTexte()
     @ObservationIgnored private var lecture: Task<Void, Never>?
     @ObservationIgnored private var ecriture: Task<Void, Never>?
     @ObservationIgnored private lazy var ouverture: Task<IndexTextes, Never> = Task { await Self.ouvrir(Self.fichier) }
@@ -39,7 +39,7 @@ final class Textes {
         if let connu = index.texte(fiche) { return connu }
         if Self.sansLecture { return "" }
         do {
-            let texte = try await Self.lire(fiche.url)
+            let texte = try await lecteur.lire(fiche.url)
             index.noter(texte, pour: fiche)
             modifie = true
             return texte
@@ -96,15 +96,4 @@ final class Textes {
 
     @concurrent
     private nonisolated static func enregistrer(_ index: IndexTextes, _ url: URL) async throws { try index.enregistrer(url) }
-
-    @concurrent
-    private nonisolated static func lire(_ url: URL) async throws -> String {
-        try Task.checkCancellation()
-        var demande = RecognizeTextRequest()
-        demande.recognitionLevel = .accurate
-        demande.automaticallyDetectsLanguage = true
-        demande.recognitionLanguages = [Locale.Language(identifier: "fr-FR"), Locale.Language(identifier: "en-US")]
-        let lignes = try await demande.perform(on: url)
-        return lignes.compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
-    }
 }
