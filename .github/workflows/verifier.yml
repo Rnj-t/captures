@@ -66,6 +66,7 @@ jobs:
         run: scripts/essayer-mise-a-jour.sh
       # En dernier : il efface tout ce que l'app a laissé.
       - name: Essayer la désinstallation
+        if: ${{ !cancelled() }}
         run: scripts/essayer-desinstallation.sh
       # En zip : sinon, les droits d'exécution se perdent.
       - run: ditto -c -k --keepParent build/Captures.app build/a-signer.zip
