@@ -38,6 +38,7 @@ final class PanneauVerre: NSPanel {
 
     /// Prend le clavier à la demande, pour une saisie. Une fois rendu, un clic ailleurs dans le panneau ne le reprend pas.
     func prendreClavier() {
+        Journal.ecrire("DIAG prendre clavier, déjà clé=\(isKeyWindow)")
         guard !isKeyWindow else { return }
         saisie = true
         makeKey()
@@ -45,7 +46,13 @@ final class PanneauVerre: NSPanel {
         if !isKeyWindow { Journal.ecrire("clavier refusé par macOS") }
     }
 
+    override func becomeKey() {
+        super.becomeKey()
+        Journal.ecrire("DIAG devient clé \(Int(frame.width))")
+    }
+
     override func resignKey() {
+        Journal.ecrire("DIAG perd la clé \(Int(frame.width))")
         super.resignKey()
         saisie = false
     }
@@ -72,6 +79,10 @@ final class PanneauVerre: NSPanel {
     }
 
     override func sendEvent(_ evenement: NSEvent) {
+        if [.leftMouseDown, .leftMouseUp, .keyDown].contains(evenement.type) {
+            let cible = contentView?.superview?.hitTest(evenement.locationInWindow)
+            Journal.ecrire("DIAG \(Int(frame.width))x\(Int(frame.height)) type \(evenement.type.rawValue) en \(evenement.locationInWindow) cle=\(isKeyWindow) cible=\(cible.map { String(describing: type(of: $0)) } ?? "rien") premier=\(firstResponder.map { String(describing: type(of: $0)) } ?? "rien")")
+        }
         if evenement.type == .keyDown, touche(evenement.keyCode) { return }
         super.sendEvent(evenement)
     }
