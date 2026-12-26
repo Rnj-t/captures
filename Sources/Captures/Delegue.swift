@@ -15,7 +15,7 @@ final class Delegue: NSObject, NSApplicationDelegate {
         activation.ouvrir(dejaUtilisee: autorisation.dejaExpliquee)
     }
     private lazy var capture: Capture = Capture(
-        dossier: { [modele] in modele.dossier }, autorisation: autorisation, expliquer: { [weak self] in self?.explication.ouvrir() },
+        dossier: { [modele] in modele.dossier }, autorisation: autorisation, expliquer: { [weak self] in self?.expliquer() },
         enregistree: { @MainActor [weak self] url in
             guard let self else { return }
             var copiee = false
@@ -69,6 +69,7 @@ final class Delegue: NSObject, NSApplicationDelegate {
             })
         }
         miseAJour.avantRelance = { [weak self] in self?.reglages.laisserQuitter() }
+        autorisation.retablie = { [weak self] annoncer in self?.accesRendu(annoncer: annoncer) }
         raccourci.activer()
         modele.avantChangement = { [weak self] in
             self?.capsule?.fermerPlateau()
@@ -88,6 +89,17 @@ final class Delegue: NSObject, NSApplicationDelegate {
         Task { await reception.demarrer() }
         premierLancement.ouvrir(dejaUtilisee: autorisation.dejaExpliquee)
         miseAJour.demarrer()
+        if autorisation.accordee { accesRendu(annoncer: true) } // Rendu pendant que l'app était fermée.
+    }
+
+    private func expliquer() {
+        if autorisation.estCoupee { capsule?.montrerAccesCoupe() } else { explication.ouvrir() }
+    }
+
+    private func accesRendu(annoncer: Bool) {
+        explication.fermer()
+        capsule?.fermerAccesCoupe()
+        if autorisation.confirmerRetour(), annoncer { capsule?.dire("Accès rétabli, vous pouvez capturer") }
     }
 
     /// Une capture en cours d'enregistrement est terminée avant la fermeture.
@@ -98,7 +110,8 @@ final class Delegue: NSObject, NSApplicationDelegate {
     private func capturer(_ type: TypeCapture) {
         guard !desinstallation.estOuverte else { return }
         capsule?.fermerPlateau()
-        capsule?.fermerCarte()
+        // Accès coupé : sa carte, si elle est ouverte, ne doit pas se fermer pour se rouvrir.
+        if !autorisation.estCoupee { capsule?.fermerCarte() }
         capture.capturer(type)
     }
 }

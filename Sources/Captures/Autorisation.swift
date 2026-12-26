@@ -10,6 +10,24 @@ final class Autorisation {
     /// Vrai une fois les réglages ouverts. macOS peut n'appliquer l'accord qu'à la réouverture de l'app :
     /// une réponse négative ne prouve alors plus rien, et on propose de rouvrir.
     private(set) var reglagesOuverts = false
+    /// L'app a déjà eu l'accès : s'il manque, c'est qu'il a été retiré.
+    private var dejaAccordee = UserDefaults.standard.bool(forKey: "autorisationAccordee")
+    var estCoupee: Bool { !accordee && dejaAccordee }
+    /// macOS a refusé une capture alors qu'il dit l'accès accordé : sa réponse n'est plus à jour dans ce processus.
+    /// Elle le redevient à la réouverture de l'app.
+    @ObservationIgnored private var refusee = false
+    /// Appelé quand l'accès est rendu. Faux si une capture part aussitôt : un message la gênerait.
+    @ObservationIgnored var retablie: (_ annoncer: Bool) -> Void = { _ in }
+
+    init() {
+        noter()
+        // Au retour des réglages, une autre app devient active : pas besoin de minuteur.
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.verifier() }
+        }
+    }
 
     /// L'explication ne s'ouvre d'elle-même qu'une fois ; ensuite, c'est le bouton de capture qui l'ouvre.
     var dejaExpliquee: Bool {
@@ -17,9 +35,41 @@ final class Autorisation {
         set { UserDefaults.standard.set(newValue, forKey: "autorisationExpliquee") }
     }
 
-    func verifier() {
-        accordee = Self.lire()
+    func verifier(annoncer: Bool = true) {
+        let lue = Self.lire()
+        if !lue { refusee = false }
+        let nouvelle = lue && !refusee
+        guard nouvelle != accordee else { return }
+        accordee = nouvelle
+        noter()
+        if nouvelle { retablie(annoncer) }
     }
+
+    /// macOS vient de refuser une capture.
+    func refuser() {
+        refusee = true
+        verifier()
+    }
+
+    /// Retient l'état d'un lancement à l'autre : l'accès peut être rendu pendant que l'app est fermée.
+    private func noter() {
+        if accordee {
+            dejaAccordee = true
+            UserDefaults.standard.set(true, forKey: "autorisationAccordee")
+        } else if dejaAccordee {
+            UserDefaults.standard.set(true, forKey: "accesCoupe")
+        }
+    }
+
+    /// Vrai une seule fois après une coupure, quand l'accès est revenu.
+    func confirmerRetour() -> Bool {
+        guard accordee, UserDefaults.standard.bool(forKey: "accesCoupe") else { return false }
+        UserDefaults.standard.removeObject(forKey: "accesCoupe")
+        return true
+    }
+
+    /// La carte repart du début à chaque ouverture, pour toujours proposer les réglages.
+    func reprendreExplication() { reglagesOuverts = false }
 
     /// `-essaiSansAutorisation YES` montre l'explication sur un Mac déjà autorisé, pour les essais.
     private static func lire() -> Bool {
@@ -33,7 +83,7 @@ final class Autorisation {
         // Ajoute l'app à la liste des réglages. La première fois, macOS affiche aussi sa propre demande,
         // qui mène aux réglages ; ensuite, il ne montre plus rien.
         if CGRequestScreenCaptureAccess() { return verifier() }
-        if dejaDemandee, let page = URL(
+        if dejaDemandee || estCoupee, let page = URL(
             string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"
         ) { NSWorkspace.shared.open(page) }
     }
@@ -55,7 +105,7 @@ final class Autorisation {
     }
 }
 
-/// Fenêtre qui explique l'autorisation, au premier lancement ou quand elle manque.
+/// Fenêtre qui explique l'autorisation tant que l'app ne l'a jamais eue. Ensuite, `AccesCoupeControleur` prend le relais.
 @MainActor
 final class AutorisationControleur {
     private let autorisation: Autorisation
@@ -64,16 +114,10 @@ final class AutorisationControleur {
 
     init(autorisation: Autorisation) {
         self.autorisation = autorisation
-        // Au retour des réglages, une autre app devient active : pas besoin de minuteur.
-        NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.verifier() }
-        }
     }
 
     func ouvrirAuPremierLancement() {
-        guard !autorisation.accordee, !autorisation.dejaExpliquee else { return }
+        guard !autorisation.accordee, !autorisation.estCoupee, !autorisation.dejaExpliquee else { return }
         ouvrir()
     }
 
@@ -91,7 +135,6 @@ final class AutorisationControleur {
             autorisation: autorisation,
             ouvrirReglages: { [weak self] in
                 self?.autorisation.demander()
-                self?.verifier()
                 self?.dimensionner()
             },
             rouvrir: { [weak self] in self?.autorisation.rouvrir() },
@@ -99,12 +142,7 @@ final class AutorisationControleur {
         )
     }
 
-    private func verifier() {
-        autorisation.verifier()
-        if autorisation.accordee { fermer() }
-    }
-
-    private func fermer() {
+    func fermer() {
         panneau?.close()
         panneau = nil
     }

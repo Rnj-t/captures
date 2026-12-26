@@ -94,3 +94,32 @@ wait $app
 [ "$(compter)" = $((avant + 1)) ] || { echo "Quitter : capture perdue" >&2; exit 1; }
 if pgrep -f "Captures.app/Contents/MacOS/Captures"; then echo "Quitter : un processus de l'app tourne encore" >&2; exit 1; fi
 echo "Quitter pendant un enregistrement : image gardée, plus aucun processus"
+
+# Accès à l'écran coupé, simulé : le point rouge seul, puis la carte au clic. L'accès rendu, l'app le confirme une fois.
+domaine=io.github.rnj-t.captures
+fenetres() { build/souris taille "$app" | tr '\n' ' '; }
+carte_ouverte() { build/souris taille "$app" | grep -q '^340x'; }
+echouer() { echo "Accès coupé : $1. Fenêtres : $(fenetres)" >&2; exit 1; }
+avant=$(compter)
+build/souris eloigner
+build/Captures.app/Contents/MacOS/Captures -dossier "$dossier" -coin basDroite -autorisationExpliquee YES -autorisationAccordee YES -essaiSansAutorisation YES & app=$!
+sleep 3; screencapture -x "$sortie/acces-coupe-repos.png"
+if carte_ouverte; then echouer "la carte s'ouvre sans clic"; fi
+build/souris bouton; sleep 1.2; screencapture -x "$sortie/acces-coupe-carte.png"
+carte_ouverte || echouer "pas de carte après un clic sur +"
+build/souris nommer "$app" "=Fermer"; sleep 1
+if carte_ouverte; then echouer "« Fermer » ne ferme pas la carte"; fi
+build/souris eloigner; build/souris raccourci; sleep 1.2
+carte_ouverte || echouer "pas de carte après le raccourci"
+build/souris nommer "$app" "=Rétablir l'accès"; sleep 1; screencapture -x "$sortie/acces-coupe-reglages.png"
+carte_ouverte || echouer "la carte se ferme avant le retour de l'accès"
+build/souris nommer "$app" "=Fermer"; sleep 1
+[ "$(compter)" = "$avant" ] || echouer "une image a été enregistrée"
+kill $app; wait $app 2>/dev/null || true
+message() { build/souris taille "$app" | grep -E 'x56$' | grep -qvE '^(208|122|56)x'; }
+build/Captures.app/Contents/MacOS/Captures -dossier "$dossier" -coin basDroite -autorisationExpliquee YES & app=$!
+vu=non; for _ in $(seq 30); do if message; then vu=oui; break; fi; sleep 0.1; done
+screencapture -x "$sortie/acces-retabli.png"
+[ "$vu" = oui ] || echouer "le retour de l'accès n'est pas confirmé"
+if defaults read $domaine accesCoupe >/dev/null 2>&1; then echouer "la confirmation reviendrait au prochain lancement"; fi
+echo "Accès coupé : rien sans clic, carte au clic et au raccourci, retour confirmé"

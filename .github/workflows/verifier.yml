@@ -41,7 +41,7 @@ jobs:
         run: |
           scripts/rendu.sh plateau image clic
           scripts/rendu.sh glisser image glisser
-          scripts/rendu.sh autorisation image rien -autorisationExpliquee NO -airdropProposee YES -essaiSansAutorisation YES
+          scripts/rendu.sh autorisation image rien -autorisationExpliquee NO -airdropProposee YES -essaiSansAutorisation YES -autorisationAccordee NO
       - name: Essayer la recherche
         run: scripts/essayer-recherche.sh
       # Mesurée même si l'essai précédent échoue.
