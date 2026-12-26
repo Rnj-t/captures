@@ -1,5 +1,5 @@
 // Mesure, dans un film de l'écran, la distance entre le bord droit de la capsule et son contenu le plus à droite.
-// Mesure aussi le chemin du bouton de capture, qui doit sortir de la capsule comme il y rentre.
+// Avec « bouton », vérifie aussi que le bouton de capture sort de la capsule comme il y rentre.
 // La capsule est en bas à droite, sur un fond blanc. Usage : film <fichier> <distance permise, en points>
 import AppKit
 import AVFoundation
@@ -46,6 +46,11 @@ print("Contenu le plus à gauche : \(gauches)")
 // Entière, la capsule a son bouton à 190 points du bord et ses vignettes à moins de 135.
 if let ouverte = gauches.firstIndex(where: { $0 >= 186 }), let fermeture = gauches.lastIndex(where: { $0 >= 186 }) {
     func passages(_ images: ArraySlice<Int>) -> Int { images.count { (136..<186).contains($0) } }
-    print("Bouton en chemin : \(passages(gauches[..<ouverte])) images à l'ouverture, \(passages(gauches[fermeture...])) à la fermeture")
-} else { print("Bouton jamais vu en place") }
+    let sortie = passages(gauches[..<ouverte]), rentree = passages(gauches[fermeture...])
+    print("Bouton en chemin : \(sortie) images à l'ouverture, \(rentree) à la fermeture")
+    if CommandLine.arguments.contains("bouton"), sortie < 3 || rentree < 3 { exit(1) }
+} else {
+    print("Bouton jamais vu en place")
+    if CommandLine.arguments.contains("bouton") { exit(2) }
+}
 exit(maximum <= Int(CommandLine.arguments[2])! ? 0 : 1)

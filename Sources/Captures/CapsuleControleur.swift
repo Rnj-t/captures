@@ -111,8 +111,8 @@ final class CapsuleControleur {
     // MARK: Repos
 
     private static let delaiRepos = Duration.seconds(4)
-    /// La même dans les deux sens : l'ouverture est l'inverse de la fermeture.
-    private static let dureeRepos = 0.42
+    /// La même dans les deux sens : l'ouverture est l'inverse de la fermeture. Ralentie dans un essai, pour la filmer.
+    private static let dureeRepos = 0.42 * max(1, UserDefaults.standard.double(forKey: "essaiLenteur"))
 
     private var sourisDessus: Bool { cadreCapsule.contains(NSEvent.mouseLocation) }
 
