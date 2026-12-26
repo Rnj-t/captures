@@ -52,6 +52,9 @@ struct ChampRecherche: NSViewRepresentable {
     }
 
     final class Champ: NSTextField {
+        /// Sinon, macOS y place le curseur dès l'ouverture du plateau, sans que l'app ait le clavier.
+        override var acceptsFirstResponder: Bool { window?.isKeyWindow ?? false }
+
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
         override func mouseDown(with event: NSEvent) {
