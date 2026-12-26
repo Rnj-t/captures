@@ -141,9 +141,16 @@ jobs:
           if [ "${recente:-0}" -ge "$NUMERO" ]; then echo "::warning::La version $recente est déjà en ligne : la $NUMERO n'est pas publiée."; exit 0; fi
           version=$(plutil -extract CFBundleShortVersionString raw Ressources/Info.plist)
           {
-            echo "- $(git log -1 --format=%s | sed -E 's/ \(#[0-9]+\)$//')"
+            # L'app montre ces lignes avant la mise à jour. Oubliées depuis la dernière version : le sujet du commit les remplace.
+            nouveautes=$(grep '^- ' docs/nouveautes.md || true)
+            avant=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .body 2>/dev/null | tr -d '\r' | grep '^- ' || true)
+            if [ -z "$nouveautes" ] || [ "$nouveautes" = "$avant" ]; then
+              echo "::warning::docs/nouveautes.md ne décrit pas cette version." >&2
+              nouveautes="- $(git log -1 --format=%s | sed -E 's/ \(#[0-9]+\)$//')"
+            fi
+            echo "$nouveautes"
             echo
-            echo "Pour installer : téléchargez \`Captures.dmg\`, puis suivez la [présentation]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY#installer). Une app déjà installée se met à jour toute seule."
+            echo "Pour installer : téléchargez \`Captures.dmg\`, puis suivez la [présentation]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY#installer). Une app déjà installée propose la mise à jour."
           } > build/note.md
           gh release create "v$version-$NUMERO" build/Captures.zip build/Captures.dmg --target "$GITHUB_SHA" --title "$version ($NUMERO)" --notes-file build/note.md --latest
       - name: Rappeler le secret manquant

@@ -21,7 +21,7 @@ Il faut macOS 26 ou plus récent. Xcode n'est pas nécessaire.
 1. Téléchargez `Captures.dmg` dans la [dernière version](https://github.com/Rnj-t/captures/releases/latest), ouvrez-le et glissez Captures dans Applications.
 2. Au premier lancement, macOS bloque l'app, car elle n'est pas contrôlée par Apple. Pour l'ouvrir : Réglages Système > Confidentialité et sécurité > « Ouvrir quand même ».
 
-L'app se met ensuite à jour toute seule, quand elle ne sert pas. C'est sa seule connexion : elle interroge GitHub et n'envoie aucune de vos données.
+L'app cherche ensuite elle-même les nouvelles versions et vous les propose. Rien ne se télécharge ni ne se relance sans votre clic. C'est sa seule connexion : elle interroge GitHub et n'envoie aucune de vos données.
 
 ## Désinstaller
 
@@ -31,7 +31,7 @@ Si vous avez déjà jeté l'app à la corbeille, ouvrez « Désinstaller Capture
 
 ## Construire soi-même
 
-Avec Xcode 26 ou plus récent. Une app construite ainsi ne se met pas à jour toute seule.
+Avec Xcode 26 ou plus récent. Une app construite ainsi ne propose pas de mise à jour.
 
 ```bash
 scripts/construire.sh && open build/Captures.app

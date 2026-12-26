@@ -47,8 +47,13 @@ struct PlateauVue: View {
                 }
                 .buttonStyle(BoutonRond())
                 .background(.primary.opacity(0.08), in: .circle)
+                .overlay(alignment: .topTrailing) {
+                    if controleur.miseAJour.aSignaler {
+                        Circle().fill(.tint).frame(width: 8, height: 8).padding(9).allowsHitTesting(false)
+                    }
+                }
                 .help("Réglages")
-                .accessibilityLabel("Réglages")
+                .accessibilityLabel(controleur.miseAJour.aSignaler ? "Réglages, mise à jour à voir" : "Réglages")
             }
             .frame(height: 44)
             filtres
