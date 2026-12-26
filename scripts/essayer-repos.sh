@@ -52,17 +52,20 @@ else echo "::warning::macOS n'a pas filmé l'écran"; fi
 kill $app; wait $app 2>/dev/null || true
 
 # Dix fois plus lente : le bouton doit sortir de la capsule comme il y rentre, et non apparaître à sa place.
-build/souris eloigner; lancer "$PWD/build/images" -essaiLenteur 10; sleep 12
-photographier() { # <nom> : la capsule, pendant l'animation
-  local x y; read -r x y < <(osascript -l JavaScript -e 'ObjC.import("AppKit"); const z = $.NSScreen.mainScreen.visibleFrame, e = $.NSScreen.mainScreen.frame; `${z.origin.x + z.size.width - 260} ${e.size.height - z.origin.y - 110}`')
-  for rang in $(seq -w 12); do screencapture -x -R "$x,$y,260,110" "$sortie/$1-$rang.png"; sleep 0.2; done
+# En photos : le film de l'écran perd presque toutes les images de l'animation sur cette machine.
+swiftc Tests/Rendu/trajet.swift -o build/trajet
+kill $decor 2>/dev/null || true; build/decor "$PWD/build/images/1.png" & decor=$!
+build/souris eloigner; lancer "$PWD/build/images" -essaiLenteur 10; sleep 10
+read -r x y < <(osascript -l JavaScript -e 'ObjC.import("AppKit"); const z = $.NSScreen.mainScreen.visibleFrame, e = $.NSScreen.mainScreen.frame; `${z.origin.x + z.size.width - 260} ${e.size.height - z.origin.y - 110}`')
+photo() { screencapture -x -R "$x,$y,260,110" "$sortie/$1.png"; }
+photo capsule-repos
+manque=0
+sens() { # <nom> : photographie l'animation qui vient de partir, puis mesure le trajet
+  local rang debut=$SECONDS
+  for rang in $(seq -w 16); do photo "$1-$rang"; sleep 0.15; done
+  echo "$1 : 16 photos en $((SECONDS - debut)) secondes"
+  build/trajet "$sortie/capsule-repos.png" "$sortie/$1"-??.png || { [ $? -eq 2 ] && echo "::warning::$1 non mesurée" || manque=1; }
 }
-rm -f build/lente.mov
-screencapture -x -v -V 16 build/lente.mov & film=$!
-sleep 1.5; build/souris approcher; sleep 7; build/souris eloigner; wait $film || true
-if [ -s build/lente.mov ]; then
-  build/film build/lente.mov 70 bouton || { [ $? -eq 2 ] && echo "::warning::Le film ralenti n'a pas pu être mesuré" || { echo "Le bouton de capture ne sort pas de la capsule" >&2; exit 1; }; }
-else echo "::warning::macOS n'a pas filmé l'écran"; fi
-kill $decor 2>/dev/null || true; build/decor "$PWD/build/images/1.png" & decor=$!; sleep 7
-build/souris approcher; photographier ouverture; sleep 5
-build/souris eloigner; photographier fermeture
+build/souris approcher; sens ouverture; sleep 4
+build/souris eloigner; sens fermeture
+[ $manque = 0 ] || { echo "Le bouton de capture ne glisse pas hors de la capsule" >&2; exit 1; }
