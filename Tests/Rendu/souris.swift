@@ -114,6 +114,9 @@ case "plateau":
     default: print("Endroit inconnu"); exit(1)
     }
     exit(0)
+case "bas": // Clique sur le bouton du bas de la fenêtre de 420 points de large.
+    guard let fenetre = fenetres(options[2]).first(where: { $0.width == 420 }) else { print("Fenêtre absente"); exit(1) }
+    cliquer(CGPoint(x: fenetre.midX, y: fenetre.maxY - 46)); exit(0)
 case "menu": // Clic droit sur la capsule, photo du menu, puis clic sur sa première ligne.
     envoyer(.mouseMoved, pastille); usleep(900_000)
     for type in [CGEventType.rightMouseDown, .rightMouseUp] {
@@ -154,7 +157,9 @@ case "nommer": // Clique sur l'élément dont le nom commence par ce texte, comm
     }
     let app = AXUIElementCreateApplication(pid_t(options[2])!)
     guard let element = chercher(app), let position = lire(element, kAXPositionAttribute), let mesure = lire(element, kAXSizeAttribute) else {
-        print("« \(options[3]) » absent. Présents : \(noms)"); exit(1)
+        var fenetres: CFTypeRef?
+        let code = AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &fenetres).rawValue
+        print("« \(options[3]) » absent. Présents : \(noms). Accessibilité : code \(code), \((fenetres as? [AXUIElement])?.count ?? -1) fenêtres"); exit(1)
     }
     var origine = CGPoint.zero, taille = CGSize.zero
     AXValueGetValue(position as! AXValue, .cgPoint, &origine)

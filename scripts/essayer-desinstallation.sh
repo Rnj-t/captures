@@ -41,7 +41,10 @@ desinstaller() {
   screencapture -x "$sortie/desinstallation-$1.png"
   [ ! -e "$installee" ] || echouer "L'app est restée dans Applications"
   kill -0 $app 2>/dev/null || echouer "L'app s'est arrêtée avant l'écran final"
-  nommer "Fermer"; sleep 3
+  echo "Écran final : $(build/souris taille "$app" | tr '\n' ' ')"
+  # Le fichier de l'app n'existe plus : macOS peut ne plus décrire ses boutons aux autres apps.
+  nommer "Fermer" || { echo "::warning::« Fermer » introuvable par l'accessibilité : clic à sa place"; build/souris bas "$app" || echouer "L'écran final a disparu"; }
+  sleep 3
   if kill -0 $app 2>/dev/null; then echouer "L'app tourne encore"; fi
   wait $app 2>/dev/null || true; app=
   traces > "$temporaire/apres"
