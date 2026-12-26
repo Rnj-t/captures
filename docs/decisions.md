@@ -48,6 +48,7 @@ Décisions prises le 25 décembre 2026.
 | Désinstallation incomplète | Un élément qui n’a pas pu être supprimé est marqué d’une croix ; si c’est l’application, l’app demande de la mettre soi-même à la corbeille | MAC-21 |
 | Désinstalleur séparé | Fourni dans l’image disque. Il nettoie ce qui reste quand l’app a été jetée directement à la corbeille, sans rien installer | MAC-22 |
 | Désinstalleur séparé, app encore installée | Il ne supprime rien et renvoie vers les réglages de l’app | MAC-22 |
+| Capsule, ouverture | L’inverse exact de la fermeture, même durée (0,42 s) : le bouton de capture sort de la capsule comme une goutte | MAC-19 |
 | Repère rouge d’autorisation | Reste visible sur la capsule réduite, puis passe sur le bouton de capture au réveil | MAC-28 |
 | Signature | Locale, sans compte Apple Developer payant | MAC-20 |
 | Fenêtre d’installation | Celle du Finder, avec un fond dessiné : une seule taille d’icône, sans verre. Elle explique comment autoriser la première ouverture | MAC-20 |

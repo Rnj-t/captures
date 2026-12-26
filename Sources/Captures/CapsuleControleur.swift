@@ -99,7 +99,7 @@ final class CapsuleControleur {
         modele.transition = { [weak self] changement in
             guard let self else { return changement() }
             // Une capture arrive ou disparaît : la capsule se montre en entier.
-            changer(duree: 0.42) {
+            changer {
                 changement()
                 self.modele.reduite = false
             }
@@ -111,6 +111,8 @@ final class CapsuleControleur {
     // MARK: Repos
 
     private static let delaiRepos = Duration.seconds(4)
+    /// La même dans les deux sens : l'ouverture est l'inverse de la fermeture.
+    private static let dureeRepos = 0.42
 
     private var sourisDessus: Bool { cadreCapsule.contains(NSEvent.mouseLocation) }
 
@@ -130,11 +132,11 @@ final class CapsuleControleur {
         guard !modele.reduite, estAuRepos, !menuOuvert,
               !NSWorkspace.shared.isVoiceOverEnabled else { return }
         guard !sourisDessus, !occupe() else { return attendre() }
-        changer(duree: 0.42) { self.modele.reduite = true }
+        changer { self.modele.reduite = true }
     }
 
     private func reveiller() {
-        if modele.reduite { changer(duree: 0.25) { self.modele.reduite = false } }
+        if modele.reduite { changer { self.modele.reduite = false } }
         attendre()
     }
 
@@ -155,7 +157,7 @@ final class CapsuleControleur {
 
     /// Change de gabarit : la fenêtre prend d'abord toute la place, le verre s'anime dedans, ancré à son coin,
     /// puis elle se resserre pour laisser passer les clics autour.
-    private func changer(duree: Double, _ changement: @MainActor () -> Void) {
+    private func changer(_ changement: @MainActor () -> Void) {
         finition?.cancel()
         guard depart == nil else { return changement() } // Rangée à la fin du déplacement.
         guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
@@ -163,10 +165,10 @@ final class CapsuleControleur {
             return ranger(anime: false)
         }
         deplacer(capsule, vers: cadre(Gabarit.entier.taille), anime: false)
-        withAnimation(.snappy(duration: duree)) { changement() }
+        withAnimation(.snappy(duration: Self.dureeRepos)) { changement() }
         message.replacer(anime: true) // La capsule change de largeur : le message la suit.
         finition = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(duree + 0.25))
+            try? await Task.sleep(for: .seconds(Self.dureeRepos + 0.25))
             guard !Task.isCancelled, let self, depart == nil else { return }
             ranger(anime: false)
         }

@@ -1,4 +1,5 @@
 // Mesure, dans un film de l'écran, la distance entre le bord droit de la capsule et son contenu le plus à droite.
+// Mesure aussi le chemin du bouton de capture, qui doit sortir de la capsule comme il y rentre.
 // La capsule est en bas à droite, sur un fond blanc. Usage : film <fichier> <distance permise, en points>
 import AppKit
 import AVFoundation
@@ -13,6 +14,8 @@ let sortie = AVAssetReaderTrackOutput(track: piste, outputSettings: [
 lecteur.add(sortie)
 lecteur.startReading()
 var distances: [Int] = []
+/// Pour chaque image, distance entre le bord droit et le contenu le plus à gauche.
+var gauches: [Int] = []
 while let extrait = sortie.copyNextSampleBuffer() {
     guard let image = CMSampleBufferGetImageBuffer(extrait) else { continue }
     CVPixelBufferLockBaseAddress(image, .readOnly)
@@ -28,8 +31,21 @@ while let extrait = sortie.copyNextSampleBuffer() {
             return Int(octets[p]) + Int(octets[p + 1]) + Int(octets[p + 2]) < 270
         }
     }
+    let premiere = (gauche..<bord).first { x in
+        (haut..<bas).contains { y in
+            let p = y * pas + x * 4
+            return Int(octets[p]) + Int(octets[p + 1]) + Int(octets[p + 2]) < 480
+        }
+    }
+    if let premiere { gauches.append(Int(CGFloat(bord - premiere) / echelle)) }
     if let colonne { distances.append(Int(CGFloat(bord - colonne) / echelle)) }
 }
 guard let maximum = distances.max() else { print("Film illisible : \(distances.count) images"); exit(2) }
 print("Contenu entre \(distances.min()!) et \(maximum) points du bord, sur \(distances.count) images, \(Set(distances).count) positions")
+print("Contenu le plus à gauche : \(gauches)")
+// Entière, la capsule a son bouton à 190 points du bord et ses vignettes à moins de 135.
+if let ouverte = gauches.firstIndex(where: { $0 >= 186 }), let fermeture = gauches.lastIndex(where: { $0 >= 186 }) {
+    func passages(_ images: ArraySlice<Int>) -> Int { images.count { (136..<186).contains($0) } }
+    print("Bouton en chemin : \(passages(gauches[..<ouverte])) images à l'ouverture, \(passages(gauches[fermeture...])) à la fermeture")
+} else { print("Bouton jamais vu en place") }
 exit(maximum <= Int(CommandLine.arguments[2])! ? 0 : 1)

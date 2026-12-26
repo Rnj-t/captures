@@ -6,6 +6,8 @@ import SwiftUI
 enum Mesures {
     static let ecart = Gabarit.ecart
     static let bouton = Carte.bouton
+    /// Bouton de capture au repos : plus petit que la capsule, qui le recouvre.
+    static let boutonCache: CGFloat = 24
     static let plateau = CGSize(width: 384, height: 572)
     /// Distance au bord de l'écran.
     static let marge: CGFloat = 20
@@ -24,27 +26,31 @@ struct CapsuleVue: View {
 
     @Environment(\.accessibilityReduceMotion) private var sansAnimation
     @Environment(\.colorScheme) private var apparence
-    @Namespace private var verre
 
     private var gabarit: Gabarit { modele.gabarit }
+    private var coteBouton: CGFloat { modele.reduite ? Mesures.boutonCache : gabarit.bouton }
 
     var body: some View {
         // Dans un même conteneur, les deux verres se rejoignent comme deux gouttes.
         GlassEffectContainer(spacing: Mesures.ecart) {
-            HStack(spacing: Mesures.ecart) {
-                if !modele.reduite {
-                    Button(action: capturer) {
-                        Image(systemName: "plus.viewfinder")
-                            .font(.system(size: 20, weight: .medium))
-                            .frame(width: gabarit.hauteur, height: gabarit.hauteur)
-                            .contentShape(.circle)
-                    }
-                    .help(autorisation.accordee ? "Nouvelle capture (\(Preferences.partagees.raccourci.texte))" : "Autoriser la capture d'écran")
-                    .accessibilityLabel(autorisation.accordee ? "Nouvelle capture" : "Nouvelle capture, à autoriser")
-                    .glassEffect(.teinte(apparence).interactive(), in: .capsule)
-                    .glassEffectID("bouton", in: verre)
-                    .glassEffectTransition(.matchedGeometry)
+            // Le bouton ne disparaît jamais : au repos, il est caché dans la capsule. Ajouté à l'ouverture, il serait
+            // trop loin d'elle pour que macOS les joigne, et apparaîtrait en fondu au lieu d'en sortir.
+            HStack(spacing: modele.reduite ? -Mesures.boutonCache : Mesures.ecart) {
+                Button(action: capturer) {
+                    Image(systemName: "plus.viewfinder")
+                        .font(.system(size: 20, weight: .medium))
+                        .scaleEffect(modele.reduite ? 0.5 : 1)
+                        .blur(radius: modele.reduite ? 6 : 0)
+                        .opacity(modele.reduite ? 0 : 1)
+                        .frame(width: coteBouton, height: coteBouton)
+                        .contentShape(.circle)
                 }
+                .help(autorisation.accordee ? "Nouvelle capture (\(Preferences.partagees.raccourci.texte))" : "Autoriser la capture d'écran")
+                .accessibilityLabel(autorisation.accordee ? "Nouvelle capture" : "Nouvelle capture, à autoriser")
+                .glassEffect(.teinte(apparence).interactive(), in: .capsule)
+                .offset(x: modele.reduite ? (gabarit.hauteur - coteBouton) / 2 : 0)
+                .allowsHitTesting(!modele.reduite)
+                .accessibilityHidden(modele.reduite)
 
                 Button(action: basculer) {
                     contenu
@@ -54,7 +60,6 @@ struct CapsuleVue: View {
                 .accessibilityLabel(modele.plateauOuvert ? "Fermer le plateau" : "Ouvrir le plateau")
                 .accessibilityValue(modele.nombre == 0 ? "Aucune capture" : modele.nombre == 1 ? "1 capture" : "\(modele.nombre) captures")
                 .glassEffect(.teinte(apparence).interactive(), in: .capsule)
-                .glassEffectID("capsule", in: verre)
             }
         }
         // Hors du conteneur : à l'intérieur, le verre passerait par-dessus le repère.
