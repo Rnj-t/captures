@@ -18,7 +18,12 @@ final class Capture {
     private let expliquer: () -> Void
     private let enregistree: @MainActor (URL) async -> Void
     private let visee = Visee()
-    private var enregistrements = 0
+    private var enregistrements = 0 {
+        didSet { if enregistrements == 0 { fermeture?() } }
+    }
+    /// Présente quand l'app attend la fin de l'enregistrement pour se fermer.
+    private var fermeture: (() -> Void)?
+    var seFerme: Bool { fermeture != nil }
     var enVisee: Bool { visee.estActive }
     var estAuRepos: Bool { !visee.estActive && enregistrements == 0 }
 
@@ -84,6 +89,13 @@ final class Capture {
         }
     }
 
+    /// Faux si rien n'est en cours d'enregistrement. Sinon, `fermer` est appelé une fois l'image écrite, ou l'échec signalé.
+    func finirAvant(_ fermer: @escaping () -> Void) -> Bool {
+        guard enregistrements > 0 else { return false }
+        fermeture = fermer
+        return true
+    }
+
     private func signaler(_ detail: String) {
         let alerte = NSAlert()
         alerte.messageText = "La capture n'a pas été enregistrée"
@@ -126,6 +138,9 @@ final class Capture {
         reglages.captureResolution = .best
         reglages.showsCursor = false
         let image = try await SCScreenshotManager.captureImage(contentFilter: filtre, configuration: reglages)
+        // Laisse aux essais le temps de quitter l'app avant l'écriture.
+        let lenteur = UserDefaults.standard.double(forKey: "essaiEnregistrementLent")
+        if lenteur > 0 { try await Task.sleep(for: .seconds(lenteur)) }
         // Le disque a pu partir depuis le début de la capture.
         return try Emplacement.enregistrer(dans: dossier, attente: Emplacement.attente(dans: .picturesDirectory)) {
             try ecrire(image, echelle: echelle, dans: $0)
