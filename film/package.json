@@ -6,7 +6,7 @@
   "description": "Film de présentation de Captures (MAC-94)",
   "scripts": {
     "studio": "remotion studio",
-    "sons": "node outils/bruitages.mjs && python3 outils/sons.py",
+    "sons": "node outils/bruitages.mjs && python3 outils/musique.py && python3 outils/sons.py",
     "verifier": "tsc",
     "rendu": "remotion render src/index.ts Captures out/captures-film.mp4"
   },

@@ -6,7 +6,7 @@ L'interface est redessinée d'après l'app : ce n'est pas un enregistrement d'é
 
 ## Produire le film
 
-Il faut Node.js, Python 3 avec NumPy, et FFmpeg.
+Il faut Node.js, Python 3 avec NumPy, FFmpeg et FluidSynth, avec la banque de sons FluidR3 (`apt install fluidsynth fluid-soundfont-gm`). Si elle est ailleurs, donner son chemin dans la variable `BANQUE`.
 
 ```bash
 cd film
@@ -25,10 +25,12 @@ Le film est écrit dans `out/captures-film.mp4`. `npm run studio` l'ouvre pour l
 | `src/outils.ts` | La caméra et les courbes |
 | `src/Film.tsx` | Le déroulé |
 | `src/interface.tsx` | Les éléments dessinés |
-| `outils/sons.py` | La bande-son |
+| `outils/musique.py` | La musique, note par note |
+| `outils/sons.py` | Les bruitages et le mixage |
 
 ## Licences
 
 - Remotion est gratuit pour une personne et pour une entreprise de trois personnes au plus. Au-delà, une [licence](https://www.remotion.dev/license) est nécessaire.
 - Les bruitages viennent de Pixabay ([licence](https://pixabay.com/service/license-summary/)). Ils ne sont pas dans le dépôt : `npm run sons` les récupère.
+- La musique est originale. Elle est jouée avec la banque FluidR3, sous licence MIT.
 - Police Inter, sous licence SIL OFL.

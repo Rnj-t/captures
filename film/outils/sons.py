@@ -3,7 +3,7 @@ import json, subprocess, wave
 import numpy as np
 
 F, DUREE = 48000, 45
-GAIN = 7.5
+GAIN = 8.5
 R = json.load(open("src/reperes.json"))
 rng = np.random.default_rng(94)
 piste = np.zeros((F * DUREE, 2))
@@ -57,7 +57,7 @@ def goutte(haut):
 
 # Le raccourci : trois touches sèches, de hauteurs voisines.
 for t, h, c in ((R["touche1"], 0.94, -0.35), (R["touche2"], 1.0, -0.3), (R["touche3"], 1.07, -0.25)):
-    poser(lire("key-press", h), t, -13, c)
+    poser(lire("key-press", h), t, -11, c)
 # La zone, le déclic, la carte et la capsule.
 souffle = lambda t, n, c=0.0: poser(lire("whoosh-short", 0.7), t, n, c, sommet=True, coupe=1700)
 souffle(4.0, -21)
@@ -72,7 +72,7 @@ poser(note(880.00, 0.8, chute=7), R["fenetre"] + 0.09, -18, 0.25)
 poser(lire("click"), R["ouvrir"] - 0.08, -16, 0.4)
 poser(lire("click", 1.05), R["champ"], -18, 0.3)
 for t in R["lettres"]:
-    poser(lire("key-press", rng.uniform(0.98, 1.12)), t, -20 + rng.uniform(-1, 1), 0.2)
+    poser(lire("key-press", rng.uniform(0.98, 1.12)), t, -13.5 + rng.uniform(-1, 1), 0.2)
 poser(note(1174.66, 1.0, chute=5), R["trouvee"] + 0.55, -16, 0.1)
 # L'aperçu et la copie du texte.
 poser(lire("click", 0.97), R["apercu"] - 0.08, -17, 0.1)
@@ -83,7 +83,7 @@ souffle(33.45, -21, -0.1)
 poser(lire("pop", 0.62), R["depose"], -13, -0.3, coupe=900)
 # L'iPhone : toucher, vol, arrivée, capsule.
 souffle(R["telephone"] + 0.15, -23, 0.1)
-poser(lire("click", 1.18), R["envoi"], -18, 0.1)
+poser(lire("click", 1.18), R["envoi"], -15, 0.1)
 souffle(R["envoi"] + 0.55, -19, 0.25)
 poser(note(880.00, 0.8, chute=7), R["recue"] + 0.1, -18, 0.3)
 poser(goutte(820), R["capsule2"], -12, 0.4)
@@ -100,7 +100,19 @@ for c in (0, 1):
     n = len(piste) + len(x)
     piste[:, c] += 0.16 * np.fft.irfft(np.fft.rfft(piste[:, c], n) * np.fft.rfft(salle, n), n)[: len(piste)]
 piste *= np.minimum(1, (DUREE - np.arange(len(piste)) / F) / 0.4)[:, None]
-piste *= 0.7 / np.abs(piste).max()
+
+# La musique s'efface un peu sous chaque bruitage, puis revient en un quart de seconde.
+musique = np.load("public/sons/musique.npy").astype(float)
+n = F // 100
+force = np.sqrt((piste**2).mean(1).reshape(-1, n).mean(1))
+suivi, v = [], 0.0
+for e in force:
+    v = max(e, v * 0.96)
+    suivi.append(v)
+creux = 1 / (1 + (np.array(suivi) / 0.012) ** 1.2 * 0.45).clip(1, 2)
+creux = np.interp(np.arange(len(piste)), np.arange(len(creux)) * n, creux)
+bruitages, lit = piste.copy(), 0.8 * musique * creux[:, None]
+piste += lit
 with wave.open("public/sons/brut.wav", "wb") as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(F)
     w.writeframes((piste * 32767).astype("<i2").tobytes())
