@@ -2,4 +2,4 @@
 
 Lignes montrées à l'utilisateur avant la mise à jour. À réécrire avant chaque publication, en langage courant : deux ou trois lignes suffisent.
 
-- Quitter Captures juste après une capture ne la fait plus perdre : l'app attend que l'image soit enregistrée
+- Si macOS retire l'accès à l'écran, un clic sur + propose de le rétablir, et l'app confirme quand tout remarche
