@@ -15,7 +15,7 @@ struct Releve {
     let calcul: Double // Millisecondes de processeur.
     let reveils: UInt64
 
-    init() {
+    init(_ app: pid_t) {
         var brut = rusage_info_v4()
         let code = withUnsafeMutablePointer(to: &brut) {
             $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(app, RUSAGE_INFO_V4, $0) }
@@ -45,12 +45,12 @@ func nombre(_ valeur: Double, _ decimales: Int = 0) -> String { String(format: "
 
 switch options[1] {
 case "memoire":
-    print(nombre(Releve().memoire))
+    print(nombre(Releve(app).memoire))
 case "repos":
     guard options.count > 3, let duree = Double(options[3]), duree > 0 else { arreter("Durée absente") }
-    let debut = Releve(), heure = ContinuousClock.now
+    let debut = Releve(app), heure = ContinuousClock.now
     Thread.sleep(forTimeInterval: duree)
-    let fin = Releve(), ecoule = (ContinuousClock.now - heure) / .seconds(1)
+    let fin = Releve(app), ecoule = (ContinuousClock.now - heure) / .seconds(1)
     let calcul = fin.calcul - debut.calcul
     print("\(nombre(calcul, 1)) ms de calcul en \(nombre(ecoule)) s, soit \(nombre(calcul / ecoule / 10, 3)) % d'un cœur ; "
         + "\(nombre(Double(fin.reveils - debut.reveils) / ecoule, 1)) réveil(s) par seconde")
