@@ -251,6 +251,7 @@ private struct TuileVue: View {
     var body: some View {
         let cochee = plateau.selection.contains(fiche.url)
         let enSelection = !plateau.selection.isEmpty
+        let echelle = survolee && !Passage.sansMouvement ? 1.025 : 1
         Color.primary.opacity(0.08)
             .overlay {
                 if let image {
@@ -259,27 +260,9 @@ private struct TuileVue: View {
             }
             .frame(width: tuile.cadre.width, height: tuile.cadre.height)
             .clipShape(.rect(cornerRadius: 15))
-            .allowsHitTesting(false)
-            .overlay {
-                PoigneeImage(
-                    url: fiche.url, apercu: image,
-                    nom: (enSelection ? (cochee ? "Désélectionner " : "Sélectionner ") : "Ouvrir ") + fiche.nom
-                        + (fiche.recue ? ", reçue par AirDrop" : "") + (fiche.epinglee ? ", épinglée" : ""),
-                    ouvrir: { controleur.ouvrirImage(fiche.url) },
-                    compagnes: { controleur.compagnes(fiche.url) },
-                    glisser: { controleur.glisser($0) },
-                    deposer: { controleur.deposees($0) },
-                    survoler: { survolee = $0 },
-                    actions: [
-                        ("Copier", { controleur.copier([fiche.url]) }),
-                        (cochee ? "Désélectionner" : "Sélectionner", { plateau.cocher(fiche.url) }),
-                    ]
-                )
-            }
             .overlay {
                 RoundedRectangle(cornerRadius: 15)
                     .strokeBorder(cochee ? Color.accentColor : .primary.opacity(0.1), lineWidth: cochee ? 3 : 1)
-                    .allowsHitTesting(false)
             }
             .overlay(alignment: .topLeading) {
                 if fiche.recue {
@@ -302,7 +285,26 @@ private struct TuileVue: View {
                         .accessibilityHidden(true) // Déjà dit avec le nom.
                 }
             }
-            .overlay(alignment: .bottomLeading) {
+            .scaleEffect(echelle)
+            .allowsHitTesting(false)
+            // Hors de l'agrandissement : une surface qui bouge sous le pointeur ferait clignoter les boutons.
+            .overlay {
+                PoigneeImage(
+                    url: fiche.url, apercu: image,
+                    nom: (enSelection ? (cochee ? "Désélectionner " : "Sélectionner ") : "Ouvrir ") + fiche.nom
+                        + (fiche.recue ? ", reçue par AirDrop" : "") + (fiche.epinglee ? ", épinglée" : ""),
+                    ouvrir: { controleur.ouvrirImage(fiche.url) },
+                    compagnes: { controleur.compagnes(fiche.url) },
+                    glisser: { controleur.glisser($0) },
+                    deposer: { controleur.deposees($0) },
+                    survoler: { survolee = $0 },
+                    actions: [
+                        ("Copier", { controleur.copier([fiche.url]) }),
+                        (cochee ? "Désélectionner" : "Sélectionner", { plateau.cocher(fiche.url) }),
+                    ]
+                )
+            }
+            .overlay {
                 bouton(cochee ? "Désélectionner" : "Sélectionner", visible: survolee || enSelection) {
                     plateau.cocher(fiche.url)
                 } dessin: {
@@ -313,8 +315,10 @@ private struct TuileVue: View {
                         .background(cochee ? Color.accentColor : .black.opacity(0.35), in: .circle)
                         .overlay(Circle().stroke(.white, lineWidth: 1.5))
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                .scaleEffect(echelle)
             }
-            .overlay(alignment: .topTrailing) {
+            .overlay {
                 bouton("Copier la capture", visible: survolee) {
                     controleur.copier([fiche.url])
                 } dessin: {
@@ -324,8 +328,9 @@ private struct TuileVue: View {
                         .frame(width: 30, height: 30)
                         .background(.white.opacity(0.94), in: .circle)
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                .scaleEffect(echelle)
             }
-            .scaleEffect(survolee && !Passage.sansMouvement ? 1.025 : 1)
             .animation(Passage.sansMouvement ? nil : .snappy(duration: 0.2), value: survolee)
             .task { image = await plateau.miniatures.image(tuile) }
     }

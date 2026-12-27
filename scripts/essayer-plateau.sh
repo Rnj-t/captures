@@ -27,6 +27,7 @@ build/souris clic; sleep 1.5; ouvert || echouer "Le plateau ne s'est pas ouvert 
 build/souris plateau "$app" survoler; sleep 0.5; screencapture -x "$sortie/plateau-ouvert.png"
 [ "$(lsappinfo front)" = "$avant" ] || echouer "Le plateau a pris le focus"
 echo "Ouvert, focus gardé par l'autre app"
+build/souris plateau "$app" survol-stable || echouer "Les boutons de la vignette clignotent ou restent affichés"
 
 printf vide | pbcopy
 build/souris plateau "$app" copier; sleep 0.8

@@ -26,12 +26,16 @@ struct PoigneeImage: NSViewRepresentable {
 final class VuePoignee: NSView, NSDraggingSource {
     var poignee: PoigneeImage { didSet { decrire() } }
     private var depart: NSPoint?
-    private var aire: NSTrackingArea?
+    private var dessus = false
     private var emportees = 0
 
     init(_ poignee: PoigneeImage) {
         self.poignee = poignee
         super.init(frame: .zero)
+        // Posée une seule fois : macOS l'ajuste à la partie visible. La recréer provoquerait de fausses sorties du pointeur.
+        addTrackingArea(NSTrackingArea(
+            rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self
+        ))
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
         decrire()
@@ -60,16 +64,28 @@ final class VuePoignee: NSView, NSDraggingSource {
 
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
-        if let aire { removeTrackingArea(aire) }
-        let nouvelle = NSTrackingArea(
-            rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self
-        )
-        addTrackingArea(nouvelle)
-        aire = nouvelle
+        // Le défilement déplace l'image sous un pointeur immobile. Après la mise en page : SwiftUI refuse un changement pendant.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            signaler(estSousLePointeur)
+        }
     }
 
-    override func mouseEntered(with event: NSEvent) { poignee.survoler(true) }
-    override func mouseExited(with event: NSEvent) { poignee.survoler(false) }
+    override func mouseEntered(with event: NSEvent) { signaler(true) }
+    override func mouseExited(with event: NSEvent) { signaler(false) }
+
+    private func signaler(_ nouveau: Bool) {
+        guard nouveau != dessus else { return }
+        dessus = nouveau
+        poignee.survoler(nouveau)
+    }
+
+    /// Faux si une autre fenêtre recouvre l'image à cet endroit.
+    private var estSousLePointeur: Bool {
+        guard let window, window.isVisible,
+              visibleRect.contains(convert(window.mouseLocationOutsideOfEventStream, from: nil)) else { return false }
+        return NSWindow.windowNumber(at: NSEvent.mouseLocation, belowWindowWithWindowNumber: 0) == window.windowNumber
+    }
 
     // MARK: Clic et glisser
 

@@ -59,6 +59,24 @@ func fenetres(_ app: String) -> [CGRect] {
     }
 }
 
+/// Couleurs d'une petite partie de l'écran, depuis le haut à gauche.
+func photo(_ cadre: CGRect) -> [UInt8] {
+    let fichier = NSTemporaryDirectory() + "survol.png", capture = Process()
+    capture.executableURL = URL(filePath: "/usr/sbin/screencapture")
+    capture.arguments = ["-x", "-R\(Int(cadre.minX)),\(Int(cadre.minY)),\(Int(cadre.width)),\(Int(cadre.height))", fichier]
+    try? capture.run(); capture.waitUntilExit()
+    guard let source = CGImageSourceCreateWithURL(URL(filePath: fichier) as CFURL, nil),
+          let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { print("Écran illisible"); exit(1) }
+    var octets = [UInt8](repeating: 0, count: 30 * 30 * 4)
+    CGContext(
+        data: &octets, width: 30, height: 30, bitsPerComponent: 8, bytesPerRow: 120,
+        space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    )!.draw(image, in: CGRect(x: 0, y: 0, width: 30, height: 30))
+    return octets
+}
+/// Différence moyenne entre deux photos, de 0 à 255.
+func ecart(_ a: [UInt8], _ b: [UInt8]) -> Int { zip(a, b).reduce(0) { $0 + abs(Int($1.0) - Int($1.1)) } / a.count }
+
 let options = CommandLine.arguments
 switch options[1] {
 case "bouton": // Sans capture, le bouton est plus près du bord.
@@ -104,6 +122,29 @@ case "plateau":
     func survoler() { envoyer(.mouseMoved, CGPoint(x: vignette.midX, y: vignette.midY)); usleep(400_000) }
     switch options[3] {
     case "survoler": survoler()
+    case "survol-stable": // Le bouton « Copier » reste affiché tant que le pointeur est sur la vignette, et part avec lui.
+        let coin = CGRect(x: vignette.maxX - 37, y: vignette.minY + 7, width: 30, height: 30)
+        let dehors = CGPoint(x: vignette.midX, y: vignette.minY - 18)
+        func sortir() { envoyer(.mouseMoved, dehors); usleep(500_000) }
+        sortir(); let sans = photo(coin)
+        survoler(); usleep(400_000); let avec = photo(coin)
+        guard ecart(sans, avec) > 8 else { print("Bouton absent au survol (écart \(ecart(sans, avec)))"); exit(1) }
+        var absences = 0, restes = 0, mesures = 0
+        for passage in 0..<8 {
+            sortir()
+            if ecart(photo(coin), avec) < ecart(photo(coin), sans) { restes += 1 }
+            // Entre par un endroit différent à chaque fois, avance un peu, puis s'arrête.
+            let x = vignette.minX + 30 + CGFloat(passage) * 12
+            for pas in 0..<6 { envoyer(.mouseMoved, CGPoint(x: x + CGFloat(pas), y: vignette.minY + 3 + CGFloat(pas) * 8)) }
+            usleep(350_000)
+            for _ in 0..<6 {
+                let vue = photo(coin)
+                mesures += 1
+                if ecart(vue, avec) > ecart(vue, sans) { absences += 1 }
+            }
+        }
+        print("Survol : bouton absent \(absences) fois sur \(mesures), resté affiché \(restes) fois sur 8")
+        exit(absences + restes == 0 ? 0 : 1)
     case "champ": cliquer(CGPoint(x: plateau.minX + 150, y: plateau.minY + 36))
     case "ouvrir": survoler(); cliquer(CGPoint(x: vignette.midX, y: vignette.midY))
     case "double":
