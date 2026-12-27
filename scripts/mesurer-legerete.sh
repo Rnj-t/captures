@@ -26,7 +26,8 @@ fi
 sortie=build/rendu; mkdir -p "$sortie"
 swiftc Tests/Rendu/souris.swift -o build/souris
 dossier="$(mktemp -d)/Captures"
-compter() { find "$dossier" -name '*.png' 2>/dev/null | wc -l | tr -d ' '; }
+# Avant la première capture, le dossier n'existe pas.
+compter() { { find "$dossier" -name '*.png' 2>/dev/null || true; } | wc -l | tr -d ' '; }
 build/souris eloigner
 build/Captures.app/Contents/MacOS/Captures -dossier "$dossier" -coin basDroite -autorisationExpliquee YES & app=$!
 trap 'screencapture -x "$sortie/legerete-fin.png" || true; tail -5 "$HOME/Library/Logs/Captures.log" 2>/dev/null || true; kill $app 2>/dev/null || true' EXIT
@@ -38,7 +39,8 @@ memoire "au repos"; repos "au repos" 30
 # Un geste simulé se perd parfois : on compte les images, pas les gestes.
 capturer() { # <images attendues> <geste…>
   local vise=$1 essais=0; shift
-  build/mesure delais "$app" "$((vise - $(compter)))" 280 > build/delais.txt & chrono=$!
+  local voulues=$((vise - $(compter))); rm -f build/delais.fin
+  build/mesure delais "$app" "$voulues" 280 build/delais.fin > build/delais.txt & chrono=$!
   sleep 0.5
   while [ "$(compter)" -lt "$vise" ]; do
     essais=$((essais + 1)); [ $essais -le $((vise * 2)) ] || echouer "Trop de gestes perdus : $(compter) image(s) sur $vise"
@@ -48,9 +50,10 @@ capturer() { # <images attendues> <geste…>
     if [ "$(compter)" = "$avant" ]; then build/souris echap; fi
     sleep 0.6 # Le temps que la carte arrive et que le chronomètre la voie.
   done
-  # Une carte non vue laisserait le chronomètre attendre : on le laisse finir, sans s'y fier au-delà.
-  for _ in $(seq 10); do kill -0 $chrono 2>/dev/null || break; sleep 0.5; done
-  if kill $chrono 2>/dev/null; then echo "Délai non mesuré : des cartes n'ont pas été vues"; else cat build/delais.txt; fi
+  # Une carte non vue laisserait le chronomètre attendre. Le nombre affiché dit combien de cartes ont été vues.
+  sleep 1; touch build/delais.fin
+  wait $chrono || echouer "Aucun délai mesuré"
+  echo "$(cat build/delais.txt), sur $voulues captures"
 }
 echo "Délai jusqu'à la carte, zone de 320 × 240 :"; capturer 20 zone 100 120 320 240
 echo "Délai jusqu'à la carte, écran entier :"; capturer 100 ecran

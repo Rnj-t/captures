@@ -1,7 +1,8 @@
 // Mesure l'app sans agir sur elle : mémoire, processeur, et délai entre la fin du tracé et la carte.
 // Usage : mesure memoire <numéro de l'app>
 //         mesure repos <numéro de l'app> <secondes>
-//         mesure delais <numéro de l'app> <nombre de captures> <secondes au plus>
+//         mesure delais <numéro de l'app> <nombre de captures> <secondes au plus> [fichier]
+// Dès que ce fichier existe, les délais déjà relevés sont affichés sans attendre les captures manquantes.
 import AppKit
 
 func arreter(_ texte: String) -> Never { FileHandle.standardError.write(Data((texte + "\n").utf8)); exit(1) }
@@ -59,8 +60,9 @@ case "delais":
     let limite = ContinuousClock.now + .seconds(duree)
     let largeurEcran = NSScreen.screens.map(\.frame.width).min() ?? 0
     func appuye() -> Bool { CGEventSource.buttonState(.combinedSessionState, button: .left) }
+    func arret() -> Bool { options.count > 5 && access(options[5], F_OK) == 0 }
     var delais: [Double] = []
-    while delais.count < voulues, ContinuousClock.now < limite {
+    while delais.count < voulues, ContinuousClock.now < limite, !arret() {
         guard appuye() else { usleep(1_000); continue }
         // Le voile de la visée couvre l'écran : sans lui, ce clic n'est pas une capture.
         let avant = fenetres()
