@@ -320,6 +320,7 @@ case "apercu": // Réussit si l'aperçu, qui couvre l'écran, est ouvert.
     exit(fenetres(options[2]).contains { $0.width == ecran.frame.width - 48 } ? 0 : 1)
 case "voile": cliquer(CGPoint(x: 30, y: ecran.frame.midY)); exit(0)
 case "ecran": cliquer(CGPoint(x: ecran.frame.midX, y: ecran.frame.midY)); exit(0)
+case "cliquer": cliquer(CGPoint(x: Double(options[2])!, y: Double(options[3])!)); exit(0)
 case "zone":
     let n = options[2...5].map { CGFloat(Double($0)!) }
     let fin = CGPoint(x: n[0] + n[2], y: n[1] + n[3])

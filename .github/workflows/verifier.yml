@@ -117,6 +117,10 @@ jobs:
         run: |
           ditto -x -k build/a-signer.zip build
           scripts/mesurer-legerete.sh
+      # Même si les mesures échouent.
+      - name: Essayer la capture sur un second écran Retina
+        if: ${{ !cancelled() }}
+        run: scripts/essayer-retina.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
