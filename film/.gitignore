@@ -2,3 +2,4 @@ node_modules/
 out/
 # Bruitages Pixabay : libres dans une vidéo, pas redistribués seuls. Voir README.md.
 public/sons/
+__pycache__/
