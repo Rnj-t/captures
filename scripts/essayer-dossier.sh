@@ -16,7 +16,13 @@ contient() { for _ in $(seq 20); do [ "$(compter "$1")" = "$2" ] && return; slee
 question() { build/souris taille "$app" | grep -q '^420x'; }
 lancer() { build/Captures.app/Contents/MacOS/Captures -coin basDroite "$@" & app=$!; sleep 3; }
 quitter() { kill $app; wait $app 2>/dev/null || true; }
-capturer() { build/souris raccourci; sleep 0.8; build/souris zone 100 120 320 240; }
+capturer() {
+  build/souris raccourci; sleep 0.8; build/souris zone 100 120 320 240; sleep 1
+  # La machine perd parfois une partie du glisser simulé : la visée reste alors ouverte, et la zone est retracée une fois.
+  if build/souris etat "$app" | grep -c "Tracez une zone" >/dev/null; then
+    echo "::warning::Glisser simulé incomplet, zone retracée"; build/souris zone 100 120 320 240
+  fi
+}
 app=
 trap 'screencapture -x "$sortie/dossier-fin.png" || true; tail -5 "$HOME/Library/Logs/Captures.log" 2>/dev/null || true; [ -z "$app" ] || kill $app 2>/dev/null || true; hdiutil detach -force "$volume" >/dev/null 2>&1 || true; defaults delete $domaine dossier 2>/dev/null || true' EXIT
 avant=$(compter "$images")
