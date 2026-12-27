@@ -30,9 +30,13 @@ jobs:
           persist-credentials: false
       - name: Tests
         run: swift test
-      # Les mesures passent en dernier : une erreur dans leur outil se verrait une demi-heure plus tard.
-      - name: Compiler l'outil de mesure
-        run: mkdir -p build && swiftc -O Tests/Rendu/mesure.swift -o build/mesure
+      # Les mesures passent en dernier : une erreur dans leurs outils se verrait une demi-heure plus tard.
+      - name: Compiler les outils de mesure
+        run: |
+          mkdir -p build
+          swiftc -O Tests/Rendu/mesure.swift -o build/mesure
+          swiftc Tests/Rendu/comparer.swift -o build/comparer
+          clang -fobjc-arc -framework AppKit Tests/Rendu/ecran.m -o build/ecran
       - name: Préparer un certificat jetable
         run: scripts/importer-certificat.sh
       - name: Construire l'app pour Mac Apple silicon et Intel
