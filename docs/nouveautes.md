@@ -2,6 +2,5 @@
 
 Lignes montrées à l'utilisateur avant la mise à jour. À réécrire avant chaque publication, en langage courant : deux ou trois lignes suffisent.
 
-- Avec plusieurs moniteurs, « Écran » vous demande lequel capturer, avec une miniature de chacun
-- Avec un seul moniteur, la capture d'un écran reste immédiate
+- Si macOS retire l'accès à l'écran, un clic sur + propose de le rétablir, et l'app confirme quand tout remarche
 - Dans le plateau, les boutons de sélection et de copie ne clignotent plus au survol

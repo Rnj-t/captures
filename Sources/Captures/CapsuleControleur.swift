@@ -9,6 +9,7 @@ final class CapsuleControleur {
     private let miseAJour: MiseAJour
     private var capsule: PanneauVerre!
     private var arrivee: ArriveeControleur!
+    private var acces: AccesCoupeControleur!
     private var plateau: PlateauControleur!
     private var message: MessageControleur!
     private var apercu: ApercuControleur!
@@ -17,7 +18,7 @@ final class CapsuleControleur {
     private let textes = Textes()
     /// Faux tant qu'un message gênerait : plateau, aperçu, carte ou message ouvert, ou capsule en déplacement.
     var estAuRepos: Bool {
-        !plateau.estOuvert && !apercu.estOuvert && depart == nil && !arrivee.estOuverte && !message.estOuvert && !options.estOuvert
+        !plateau.estOuvert && !apercu.estOuvert && depart == nil && !arrivee.estOuverte && !acces.estOuverte && !message.estOuvert && !options.estOuvert
     }
     private var depart: (souris: NSPoint, origine: NSPoint)?
     private let occupe: () -> Bool
@@ -86,6 +87,12 @@ final class CapsuleControleur {
             cadres: { [weak self] taille in self?.cadresCarte(taille) ?? (.zero, .zero) },
             dire: { [weak self] texte, annuler in self?.dire(texte, annuler: annuler) },
             apercevoir: { [weak self, modele] url in self?.apercu.ouvrir(url, dans: modele.dossier) },
+            termine: termine
+        )
+        acces = AccesCoupeControleur(
+            autorisation: autorisation,
+            coin: { [modele] in modele.coin },
+            cadres: { [weak self] taille in self?.cadresCarte(taille) ?? (.zero, .zero) },
             termine: termine
         )
         plateau = PlateauControleur(
@@ -181,6 +188,7 @@ final class CapsuleControleur {
         approche = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(120))
             guard !Task.isCancelled, let self, depart == nil, sourisDessus else { return }
+            autorisation.verifier()
             reveiller()
             suivrePointeur()
         }
@@ -303,6 +311,7 @@ final class CapsuleControleur {
         deplacer(capsule, vers: cadreCapsule, anime: anime)
         plateau.replacer()
         arrivee.replacer()
+        acces.replacer()
         message.replacer(anime: anime)
     }
 
@@ -361,6 +370,7 @@ final class CapsuleControleur {
     /// Montre la capture qui vient d'être enregistrée.
     func annoncer(_ url: URL, copiee: Bool) {
         guard !plateau.estOuvert, !apercu.estOuvert, depart == nil else { return }
+        acces.fermer()
         arrivee.montrer(url, copiee: copiee) { [weak self] in
             self?.reveiller()
             // La carte sort de derrière la capsule, qui reste cliquable.
@@ -375,13 +385,28 @@ final class CapsuleControleur {
                 self?.dire(ArriveeControleur.rendre(recues))
             }
         }
+        acces.fermer()
         arrivee.montrer(recues) { [weak self] in
             self?.reveiller()
             return { self?.capsule.orderFrontRegardless() }
         }
     }
 
-    func fermerCarte() { arrivee.fermer() }
+    func fermerCarte() {
+        arrivee.fermer()
+        acces.fermer()
+    }
+
+    /// Propose de rétablir l'accès à l'écran. La carte déjà ouverte reste telle quelle.
+    func montrerAccesCoupe() {
+        fermerPlateau()
+        arrivee.fermer()
+        reveiller()
+        acces.ouvrir()
+        capsule.orderFrontRegardless()
+    }
+
+    func fermerAccesCoupe() { acces.fermer() }
 
     func dire(_ texte: String, annuler: (() -> Void)? = nil) {
         dire(texte, action: annuler.map { ActionMessage(nom: "Annuler", faire: $0) })
