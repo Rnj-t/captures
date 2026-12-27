@@ -45,7 +45,13 @@ final class CapsuleControleur {
             capturer(type)
         }
         let lancerEcran: () -> Void = { [weak self] in
-            if let ecran = self?.ecran { lancer(.ecran(ecran)) }
+            guard let self else { return }
+            // Un seul moniteur : rien à demander. `lancer` explique aussi l'autorisation manquante.
+            guard NSScreen.screens.count > 1, autorisation.accordee else {
+                if let ecran { lancer(.ecran(ecran)) }
+                return
+            }
+            demanderEcran { lancer(.ecran($0)) }
         }
         options = OptionsControleur(modele: modele, ecran: lancerEcran, fenetre: { lancer(.fenetre) }, zone: { lancer(.zone) })
         capsule = PanneauVerre(contenu: CapsuleVue(
@@ -211,7 +217,7 @@ final class CapsuleControleur {
             arrive = nil
             if !optionsPossibles {
                 options.fermer()
-            } else if maintenant < retenues || options.cadre.union(cadreBouton).contains(souris) {
+            } else if maintenant < retenues || NSWorkspace.shared.isVoiceOverEnabled || options.cadre.union(cadreBouton).contains(souris) {
                 parti = nil
             } else {
                 let depuis = parti ?? maintenant
@@ -235,6 +241,14 @@ final class CapsuleControleur {
     private func ouvrirOptions() {
         fermerCarte()
         options.ouvrir(Preferences.partagees.deploiement, bouton: cadreBouton)
+    }
+
+    private func demanderEcran(_ capturer: @escaping (NSScreen) -> Void) {
+        fermerCarte()
+        fermerPlateau() // Seul VoiceOver peut arriver ici avec le plateau ouvert.
+        reveiller()
+        options.demanderEcran(bouton: cadreBouton, capturer: capturer)
+        suivrePointeur()
     }
 
     /// Développe le bouton un instant, pour montrer la disposition qui vient d'être choisie.

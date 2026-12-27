@@ -77,6 +77,71 @@ for disposition in pastilles ligne colonne; do
   if options "$taille"; then echo "$disposition, en haut à gauche : les options ne se referment pas" >&2; exit 1; fi
   echo "$disposition : même chose en haut à gauche"
 done
+
+# Deux moniteurs, le second simulé à droite du premier : « Écran » demande lequel, et chacun donne la même image que macOS.
+kill $app; wait $app 2>/dev/null || true
+clang -fobjc-arc -framework Foundation -framework CoreGraphics Tests/Rendu/moniteur.m -o build/moniteur
+build/moniteur 1 & moniteur=$!
+trap 'screencapture -x "$sortie/capture-fin.png" || true; tail -5 "$HOME/Library/Logs/Captures.log" 2>/dev/null || true; kill $app $decor $moniteur 2>/dev/null || true' EXIT
+sleep 4; build/souris eloigner; sleep 1
+screencapture -x "$sortie/reference-ecran-1.png" "$sortie/reference-ecran-2.png"
+principal=$(build/souris nom-ecran)
+for disposition in pastilles ligne colonne; do
+  build/Captures.app/Contents/MacOS/Captures -dossier "$dossier" -coin basDroite -autorisationExpliquee YES -deploiement $disposition & app=$!
+  sleep 2.5; build/souris eloigner; sleep 1.5
+  build/souris survoler-plus; build/souris nommer "$app" "Capturer : Écran"; sleep 1.5
+  screencapture -x "$sortie/choix-$disposition.png" "$sortie/choix-$disposition-2.png"
+  [ "$(compter)" = "$nombre" ] || { echo "$disposition : capturé sans demander quel écran" >&2; exit 1; }
+
+  # Échap, puis le départ du pointeur, referment le choix sans rien enregistrer.
+  build/souris echap; sleep 0.8
+  if build/souris nommer "$app" "Capturer : Moniteur simulé 1" >/dev/null; then echo "$disposition : Échap ne ferme pas le choix" >&2; exit 1; fi
+  build/souris eloigner; sleep 1.5
+  build/souris survoler-plus; build/souris nommer "$app" "Capturer : Écran"; sleep 1
+  build/souris eloigner; sleep 1.5
+  if build/souris nommer "$app" "Capturer : Moniteur simulé 1" >/dev/null; then echo "$disposition : le choix reste ouvert" >&2; exit 1; fi
+
+  rang=0
+  for nom in "$principal" "Moniteur simulé 1"; do
+    rang=$((rang + 1))
+    build/souris eloigner; sleep 1.5
+    build/souris survoler-plus; build/souris nommer "$app" "Capturer : Écran"; sleep 1
+    build/souris nommer "$app" "=Capturer : $nom"
+    nombre=$((nombre + 1)); attendre $nombre
+    cp "$(derniere)" "$sortie/capture-moniteur-$rang-$disposition.png"
+    build/comparer "$(derniere)" "$sortie/reference-ecran-$rang.png"
+    fermer_carte
+  done
+  echo "$disposition : chacun des deux moniteurs, exact"
+  kill $app; wait $app 2>/dev/null || true
+done
+kill $moniteur; wait $moniteur 2>/dev/null || true
+
+# Un bureau à quatre moniteurs : trois en rangée, dont le vrai à droite, et un en dessous. Chacun a sa taille, qui dit lequel a été capturé.
+sleep 2
+build/moniteur 3 & moniteur=$!
+sleep 5; build/souris eloigner; sleep 1
+screencapture -x "$sortie"/reference-quatre-{1,2,3,4}.png
+largeur() { sips -g pixelWidth "$1" | awk '/pixelWidth/ {print $2}'; }
+build/Captures.app/Contents/MacOS/Captures -dossier "$dossier" -coin basDroite -autorisationExpliquee YES -deploiement pastilles & app=$!
+sleep 2.5
+for choix in "$principal|$(largeur "$sortie/reference-ecran-1.png")" "Moniteur simulé 1|3440" "Moniteur simulé 2|2560" "Moniteur simulé 3|3008"; do
+  nom=${choix%|*}; attendue=${choix#*|}
+  build/souris eloigner; sleep 1.5
+  build/souris survoler-plus; build/souris nommer "$app" "Capturer : Écran"; sleep 1.5
+  screencapture -x "$sortie/choix-quatre.png"
+  [ "$nom" != "Moniteur simulé 3" ] || build/souris taille "$app"
+  build/souris nommer "$app" "=Capturer : $nom"
+  nombre=$((nombre + 1)); attendre $nombre
+  obtenue=$(largeur "$(derniere)")
+  [ "$obtenue" = "$attendue" ] || { echo "$nom : largeur $obtenue, attendu $attendue" >&2; exit 1; }
+  for reference in "$sortie"/reference-quatre-*.png; do
+    if [ "$(largeur "$reference")" = "$attendue" ]; then build/comparer "$(derniere)" "$reference"; fi
+  done
+  fermer_carte
+done
+echo "Quatre moniteurs : chacun exact"
+kill $moniteur; wait $moniteur 2>/dev/null || true
 echo "App active : $(lsappinfo info -only name "$(lsappinfo front)")"
 
 # Quitter pendant un enregistrement, ralenti pour l'essai : l'app attend que l'image soit écrite, puis se ferme.

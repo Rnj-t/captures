@@ -58,7 +58,7 @@ cmp -s "$sortie/reglages-capsule-droite.png" "$sortie/reglages-capsule-droite-bi
 rm "$sortie/reglages-capsule-droite-bis.png"
 # La machine perd parfois une partie du glisser simulé : il est retenté, deux fois au plus.
 for essai in 1 2 3; do
-  build/souris glisser; sleep 1.5; build/souris eloigner; sleep 1
+  build/souris glisser "$sortie"; sleep 1.5; build/souris eloigner; sleep 1
   [ "$(defaults read $domaine coin 2>/dev/null || true)" != hautGauche ] || break
   echo "::warning::Glisser simulé incomplet, essai $essai"
 done
