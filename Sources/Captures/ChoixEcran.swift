@@ -2,7 +2,7 @@ import AppKit
 import CapturesCoeur
 import SwiftUI
 
-/// Moniteurs proposés dans le plan « Quel écran ? », et leurs miniatures.
+/// Moniteurs proposés par « Quel écran ? », et leurs miniatures.
 @MainActor
 @Observable
 final class ChoixEcran {
@@ -10,7 +10,7 @@ final class ChoixEcran {
         let id: CGDirectDisplayID
         let nom: String
         let ecran: NSScreen
-        let place: PlanEcrans.Case
+        let place: RangeeEcrans.Case
     }
 
     let moniteurs: [Moniteur]
@@ -23,12 +23,12 @@ final class ChoixEcran {
 
     init(_ ecrans: [NSScreen]) {
         let connus = ecrans.compactMap { ecran in ecran.numero.map { (numero: $0, ecran: ecran) } }
-        let plan = PlanEcrans(connus.map(\.ecran.frame))
-        let noms = PlanEcrans.distinguer(plan.cases.map { connus[$0.rang].ecran.localizedName })
-        moniteurs = zip(plan.cases, noms).map { place, nom in
+        let rangee = RangeeEcrans(connus.map(\.ecran.frame))
+        let noms = RangeeEcrans.distinguer(rangee.cases.map { connus[$0.rang].ecran.localizedName })
+        moniteurs = zip(rangee.cases, noms).map { place, nom in
             Moniteur(id: connus[place.rang].numero, nom: nom, ecran: connus[place.rang].ecran, place: place)
         }
-        taille = plan.taille
+        taille = rangee.taille
         // Deux pixels par point : les miniatures restent nettes sur un écran Retina.
         let tailles = Dictionary(uniqueKeysWithValues: moniteurs.map {
             ($0.id, CGSize(width: $0.place.miniature.width * 2, height: $0.place.miniature.height * 2))
@@ -89,7 +89,7 @@ private final class Repere: NSPanel {
     override func constrainFrameRect(_ cadre: NSRect, to ecran: NSScreen?) -> NSRect { cadre }
 }
 
-struct PlanVue: View {
+struct ChoixEcranVue: View {
     let etat: EtatOptions
     let choix: ChoixEcran
     let coin: Coin
@@ -114,16 +114,15 @@ struct PlanVue: View {
                 .padding(.leading, 6)
                 .frame(height: Self.titre, alignment: .top)
                 .accessibilityAddTraits(.isHeader)
-            ZStack(alignment: .topLeading) {
+            HStack(spacing: RangeeEcrans.ecart) {
                 ForEach(choix.moniteurs) { moniteur in
                     Button { capturer(moniteur.ecran) } label: { contenu(moniteur) }
                         .buttonStyle(.plain)
                         .onHover { choix.survoler(moniteur, $0) }
                         .accessibilityLabel("Capturer : \(moniteur.nom)")
-                        .offset(x: moniteur.place.cadre.minX, y: moniteur.place.cadre.minY)
                 }
             }
-            .frame(width: choix.taille.width, height: choix.taille.height, alignment: .topLeading)
+            .frame(width: choix.taille.width, height: choix.taille.height)
         }
         .padding(Self.bord)
         .frame(width: taille.width, height: taille.height)
@@ -150,10 +149,10 @@ struct PlanVue: View {
                 .font(.system(size: 12, weight: .semibold))
                 .lineLimit(1)
                 .truncationMode(.middle)
-                .frame(height: PlanEcrans.legende, alignment: .bottom)
+                .frame(height: RangeeEcrans.legende, alignment: .bottom)
         }
-        .padding(PlanEcrans.marge)
-        .frame(width: place.cadre.width, height: place.cadre.height)
+        .padding(RangeeEcrans.marge)
+        .frame(width: place.largeur, height: choix.taille.height)
         .background(.blue.opacity(choix.survole == moniteur.id ? 0.28 : 0), in: .rect(cornerRadius: 14))
         .contentShape(.rect(cornerRadius: 14))
         .help(moniteur.nom)

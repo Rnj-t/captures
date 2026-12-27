@@ -10,9 +10,9 @@ final class OptionsControleur {
     private let fenetre: () -> Void
     private let zone: () -> Void
     private var ouvert: (panneau: PanneauVerre, etat: EtatOptions)?
-    /// Plan des moniteurs, quand il a remplacé les options.
+    /// Choix du moniteur, quand il a remplacé les options.
     private var choix: ChoixEcran?
-    /// Réservé le temps du plan : le reste du temps, Échap va à l'app active.
+    /// Réservé le temps de ce choix : le reste du temps, Échap va à l'app active.
     private lazy var echap = Raccourci(.echap) { [weak self] in self?.fermer() }
     var estOuvert: Bool { ouvert != nil }
     /// Cadre visible des options, sans la marge de l'ombre.
@@ -38,17 +38,17 @@ final class OptionsControleur {
         developper(etat)
     }
 
-    /// Remplace les options par le plan des moniteurs, le même dans les trois dispositions.
+    /// Remplace les options par une rangée de moniteurs, la même dans les trois dispositions.
     func demanderEcran(bouton: NSRect, capturer: @escaping (NSScreen) -> Void) {
         fermer(anime: false)
         let etat = EtatOptions(), choix = ChoixEcran(NSScreen.screens), ouverture = ContinuousClock.now
         self.choix = choix
-        let vue = PlanVue(etat: etat, choix: choix, coin: modele.coin) { ecran in
+        let vue = ChoixEcranVue(etat: etat, choix: choix, coin: modele.coin) { ecran in
             // Le second clic d'un double-clic sur « Écran » tomberait sur une miniature.
             if ContinuousClock.now - ouverture > .milliseconds(300) { capturer(ecran) }
         }
         let panneau = montrer(vue, etat, cadre: Deploiement.pastilles.cadre(
-            taille: PlanVue.taille(choix), bouton: bouton, coin: modele.coin, ecart: Mesures.ecart
+            taille: ChoixEcranVue.taille(choix), bouton: bouton, coin: modele.coin, ecart: Mesures.ecart
         ))
         echap.activer()
         developper(etat)

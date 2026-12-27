@@ -90,16 +90,16 @@ for disposition in pastilles ligne colonne; do
   build/Captures.app/Contents/MacOS/Captures -dossier "$dossier" -coin basDroite -autorisationExpliquee YES -deploiement $disposition & app=$!
   sleep 2.5; build/souris eloigner; sleep 1.5
   build/souris survoler-plus; build/souris nommer "$app" "Capturer : Écran"; sleep 1.5
-  screencapture -x "$sortie/plan-$disposition.png" "$sortie/plan-$disposition-2.png"
+  screencapture -x "$sortie/choix-$disposition.png" "$sortie/choix-$disposition-2.png"
   [ "$(compter)" = "$nombre" ] || { echo "$disposition : capturé sans demander quel écran" >&2; exit 1; }
 
-  # Échap, puis le départ du pointeur, referment le plan sans rien enregistrer.
+  # Échap, puis le départ du pointeur, referment le choix sans rien enregistrer.
   build/souris echap; sleep 0.8
-  if build/souris nommer "$app" "Capturer : Moniteur simulé 1" >/dev/null; then echo "$disposition : Échap ne ferme pas le plan" >&2; exit 1; fi
+  if build/souris nommer "$app" "Capturer : Moniteur simulé 1" >/dev/null; then echo "$disposition : Échap ne ferme pas le choix" >&2; exit 1; fi
   build/souris eloigner; sleep 1.5
   build/souris survoler-plus; build/souris nommer "$app" "Capturer : Écran"; sleep 1
   build/souris eloigner; sleep 1.5
-  if build/souris nommer "$app" "Capturer : Moniteur simulé 1" >/dev/null; then echo "$disposition : le plan reste ouvert" >&2; exit 1; fi
+  if build/souris nommer "$app" "Capturer : Moniteur simulé 1" >/dev/null; then echo "$disposition : le choix reste ouvert" >&2; exit 1; fi
 
   rang=0
   for nom in "$principal" "Moniteur simulé 1"; do
@@ -129,7 +129,7 @@ for choix in "$principal|$(largeur "$sortie/reference-ecran-1.png")" "Moniteur s
   nom=${choix%|*}; attendue=${choix#*|}
   build/souris eloigner; sleep 1.5
   build/souris survoler-plus; build/souris nommer "$app" "Capturer : Écran"; sleep 1.5
-  screencapture -x "$sortie/plan-quatre.png"
+  screencapture -x "$sortie/choix-quatre.png"
   [ "$nom" != "Moniteur simulé 3" ] || build/souris taille "$app"
   build/souris nommer "$app" "=Capturer : $nom"
   nombre=$((nombre + 1)); attendre $nombre

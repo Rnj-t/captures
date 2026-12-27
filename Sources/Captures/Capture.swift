@@ -147,7 +147,7 @@ final class Capture {
         }
     }
 
-    /// La capsule, le plateau, le voile et le plan appartiennent à l'app : ils n'apparaissent pas dans l'image.
+    /// La capsule, le plateau, le voile et le choix du moniteur appartiennent à l'app : ils n'apparaissent pas dans l'image.
     private nonisolated static func sansCaptures(_ affichage: SCDisplay, _ contenu: SCShareableContent) -> SCContentFilter {
         let moi = ProcessInfo.processInfo.processIdentifier
         let filtre = SCContentFilter(
