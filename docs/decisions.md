@@ -20,6 +20,7 @@ Décisions prises le 25 décembre 2026.
 | Capsule à gauche de l’écran | Tout est en miroir : la capsule reste contre le bord, le bouton + passe à sa droite et tout s’ouvre vers le centre. Dans les réglages, les images du bouton + montrent la capsule du même côté. Écartés : le + contre le bord, la capsule debout. Validé le 26 décembre 2026 | MAC-80, MAC-83 |
 | Raccourci | `⇧⌘2`, modifiable dans les réglages. Il faut ⌘ ou ⌃, mais pas ⌘ seul : `⌘C` cesserait de marcher dans les autres apps | MAC-4, MAC-17 |
 | Autorisation d'écran | Expliquée au premier lancement, puis au clic sur le bouton de capture | MAC-5 |
+| Accès à l’écran coupé | Seul le point rouge prévient. La carte qui propose de rétablir l’accès s’ouvre au clic sur + ou avec le raccourci, jamais d’elle-même. Un court message confirme le retour de l’accès. Décidé le 26 décembre 2026 | MAC-6 |
 | Dossier | Choisi au premier lancement. Une app déjà utilisée garde Images/Captures, sans question | MAC-13 |
 | Disque débranché | Les captures vont dans « Captures en attente », dans Images, et rejoignent le disque à son retour. L’app le dit au débranchement. Une copie interrompue reprend sans perte ni doublon | MAC-13, MAC-14 |
 | Changer de dossier | L’app propose de déplacer les captures ou de les laisser en place. Aucun fichier n’est remplacé | MAC-17 |

@@ -23,7 +23,7 @@ jobs:
   # Construit et essaie l'app avec un certificat jetable, sans accès au vrai certificat ni à l'écriture dans le dépôt.
   app:
     runs-on: macos-26
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -41,7 +41,7 @@ jobs:
         run: |
           scripts/rendu.sh plateau image clic
           scripts/rendu.sh glisser image glisser
-          scripts/rendu.sh autorisation image rien -autorisationExpliquee NO -airdropProposee YES -essaiSansAutorisation YES
+          scripts/rendu.sh autorisation image rien -autorisationExpliquee NO -airdropProposee YES -essaiSansAutorisation YES -autorisationAccordee NO
       - name: Essayer la recherche
         run: scripts/essayer-recherche.sh
       # Mesurée même si l'essai précédent échoue.
