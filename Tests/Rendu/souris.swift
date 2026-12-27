@@ -15,8 +15,19 @@ let pastille = point(zone.maxX - 40, zone.minY + 36)
 let arrivee = point(zone.minX + 200, zone.maxY - 150)
 
 func envoyer(_ type: CGEventType, _ lieu: CGPoint) {
-    CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: lieu, mouseButton: .left)?.post(tap: .cghidEventTap)
+    let evenement = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: lieu, mouseButton: .left)
+    evenement?.flags = [] // Sinon ⌃, simulée juste avant pour un raccourci, peut en faire un clic secondaire.
+    evenement?.post(tap: .cghidEventTap)
     usleep(20_000)
+}
+/// Photo d'une étape, si un dossier est donné après « glisser », pour comprendre un échec.
+func etape(_ nom: String) {
+    let arguments = CommandLine.arguments
+    guard arguments.count > 2 else { return }
+    let photo = Process()
+    photo.executableURL = URL(filePath: "/usr/sbin/screencapture")
+    photo.arguments = ["-x", "\(arguments[2])/reglages-glisser-\(nom).png"]
+    try? photo.run(); photo.waitUntilExit()
 }
 
 func taper(_ touche: CGKeyCode, _ drapeaux: CGEventFlags = []) {
@@ -279,15 +290,17 @@ default: break
 
 envoyer(.mouseMoved, pastille)
 usleep(900_000) // Le temps du réveil.
+etape("reveillee")
 envoyer(.mouseMoved, capsule)
 envoyer(.leftMouseDown, capsule)
-if CommandLine.arguments.last == "glisser" {
+if options[1] == "glisser" {
     for pas in 1...30 {
         let t = CGFloat(pas) / 30
         envoyer(.leftMouseDragged, CGPoint(
             x: capsule.x + (arrivee.x - capsule.x) * t, y: capsule.y + (arrivee.y - capsule.y) * t
         ))
     }
+    etape("tenue")
     envoyer(.leftMouseUp, arrivee)
 } else {
     envoyer(.leftMouseUp, capsule)
