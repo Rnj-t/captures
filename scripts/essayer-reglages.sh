@@ -49,11 +49,23 @@ for choix in "En ligne:ligne:189x56" "En colonne:colonne:56x177" "Pastilles:past
   if build/souris taille "$app" | grep -Eqx "$taille"; then echouer "$nom : le bouton est resté développé"; fi
 done
 echo "Disposition du bouton + : choisie, montrée, puis refermée"
-# Réglages ouverts, la capsule passe en haut à gauche : ses images doivent la suivre. À regarder sur les deux photos.
-screencapture -x -l "$(build/souris fenetre "$app")" "$sortie/reglages-capsule-droite.png"
-build/souris glisser; sleep 1.5; build/souris eloigner; sleep 0.5
+# Réglages ouverts, la capsule passe en haut à gauche : ses images doivent la suivre.
+photo() { screencapture -x -l "$(build/souris fenetre "$app")" "$sortie/reglages-capsule-$1.png"; }
+# Le menu a laissé la souris sur la capsule : elle s'en éloigne, sinon son retour ne réveille rien.
+defaults delete $domaine coin 2>/dev/null || true
+build/souris eloigner; sleep 1; photo droite; sleep 0.5; photo droite-bis
+cmp -s "$sortie/reglages-capsule-droite.png" "$sortie/reglages-capsule-droite-bis.png" || echouer "Les réglages changent sans que la capsule bouge : comparaison impossible"
+rm "$sortie/reglages-capsule-droite-bis.png"
+# La machine perd parfois une partie du glisser simulé : il est retenté, deux fois au plus.
+for essai in 1 2 3; do
+  build/souris glisser; sleep 1.5; build/souris eloigner; sleep 1
+  [ "$(defaults read $domaine coin 2>/dev/null || true)" != hautGauche ] || break
+  echo "::warning::Glisser simulé incomplet, essai $essai"
+done
 screencapture -x "$sortie/reglages-ecran-gauche.png"
-screencapture -x -l "$(build/souris fenetre "$app")" "$sortie/reglages-capsule-gauche.png"
+garde coin hautGauche; photo gauche
+if cmp -s "$sortie/reglages-capsule-droite.png" "$sortie/reglages-capsule-gauche.png"; then echouer "Capsule à gauche : les images des réglages n'ont pas changé"; fi
+echo "Capsule passée à gauche, réglages ouverts : leurs images ont changé"
 nommer "Sombre"; garde apparence sombre
 nommer "Violet"; garde teinte violet
 sleep 0.5; screencapture -x "$sortie/reglages-choisis.png"
