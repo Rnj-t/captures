@@ -1,14 +1,23 @@
 #!/bin/bash
 # Mesure la légèreté : mémoire, processeur au repos, et délai entre la fin du tracé et la carte.
 # Sur un Mac : ouvrir Captures, puis lancer ce script. Il observe l'app installée et ne touche ni à la souris ni aux images.
-# Sur la machine de GitHub : il lance l'app construite et fait 100 captures.
+# Sur la machine de GitHub : il lance l'app construite, fait 100 captures, et échoue si un seuil est dépassé.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p build
 swiftc -O Tests/Rendu/mesure.swift -o build/mesure
 echouer() { echo "$1" >&2; exit 1; }
-memoire() { echo "Mémoire, $1 : $(build/mesure memoire "$app") Mo"; }
-repos() { echo "Processeur, $1 : $(build/mesure repos "$app" "$2")"; }
+# Seuils validés le 27 décembre 2026, notés dans docs/decisions.md.
+delai_median=200 delai_long=1000 # Millisecondes.
+depasse=
+relever() { # <nom> <mesure…> : un seuil dépassé n'arrête pas les mesures suivantes.
+  local nom=$1 code=0 texte; shift
+  texte=$(build/mesure "$@") || code=$?
+  echo "$nom : $texte"
+  case $code in 0) ;; 3) depasse=oui ;; *) echouer "Mesure impossible : $nom" ;; esac
+}
+memoire() { relever "Mémoire, $1" memoire "$app" "$2"; } # <situation> <Mo au plus>
+repos() { local nom=$1; shift; relever "Processeur, $nom" repos "$app" "$@"; } # <situation> <secondes> <% au plus> [réveils au plus]
 
 if [ "${GITHUB_ACTIONS:-}" != true ]; then
   # Le lecteur de texte porte le même nom : il se reconnaît à son option.
@@ -16,10 +25,11 @@ if [ "${GITHUB_ACTIONS:-}" != true ]; then
   [ -n "$app" ] || echouer "Ouvrez d'abord Captures."
   echo "$(sysctl -n machdep.cpu.brand_string), macOS $(sw_vers -productVersion)"
   echo "Éloignez le pointeur de la capsule et ne touchez à rien pendant 40 secondes."
-  sleep 10; memoire "au repos"; repos "au repos" 30
+  sleep 10; memoire "au repos" 30; repos "au repos" 30 0.1 1
   echo "Faites maintenant 5 captures d'une zone, en attendant la carte à chaque fois (2 minutes au plus)."
-  echo "Délai jusqu'à la carte, $(build/mesure delais "$app" 5 120)"
-  sleep 10; memoire "10 secondes après ces captures"
+  rm -f build/delais.fin
+  relever "Délai jusqu'à la carte" delais "$app" 5 120 build/delais.fin $delai_median $delai_long
+  sleep 10; memoire "10 secondes après ces captures" 50
   exit 0
 fi
 
@@ -34,13 +44,13 @@ trap 'screencapture -x "$sortie/legerete-fin.png" || true; tail -5 "$HOME/Librar
 
 # Le lancement, la recherche de mise à jour et la mise au repos sont finis.
 sleep 20
-memoire "au repos"; repos "au repos" 30
+memoire "au repos" 30; repos "au repos" 30 0.1 1
 
 # Un geste simulé se perd parfois : on compte les images, pas les gestes.
 capturer() { # <images attendues> <geste…>
   local vise=$1 essais=0; shift
   local voulues=$((vise - $(compter))); rm -f build/delais.fin
-  build/mesure delais "$app" "$voulues" 280 build/delais.fin > build/delais.txt & chrono=$!
+  build/mesure delais "$app" "$voulues" 280 build/delais.fin $delai_median $delai_long > build/delais.txt & chrono=$!
   sleep 0.5
   while [ "$(compter)" -lt "$vise" ]; do
     essais=$((essais + 1)); [ $essais -le $((vise * 2)) ] || echouer "Trop de gestes perdus : $(compter) image(s) sur $vise"
@@ -52,19 +62,22 @@ capturer() { # <images attendues> <geste…>
   done
   # Une carte non vue laisserait le chronomètre attendre. Le nombre affiché dit combien de cartes ont été vues.
   sleep 1; touch build/delais.fin
-  wait $chrono || echouer "Aucun délai mesuré"
-  echo "$(cat build/delais.txt), sur $voulues captures"
+  local code=0; wait $chrono || code=$?
+  cat build/delais.txt; echo "Captures faites : $voulues"
+  case $code in 0) ;; 3) depasse=oui ;; *) echouer "Aucun délai mesuré" ;; esac
 }
 echo "Délai jusqu'à la carte, zone de 320 × 240 :"; capturer 20 zone 100 120 320 240
 echo "Délai jusqu'à la carte, écran entier :"; capturer 100 ecran
 build/souris eloigner
-memoire "juste après 100 captures"
-sleep 15; memoire "15 secondes après 100 captures"; repos "après 100 captures" 30
+memoire "juste après 100 captures" 50
+sleep 15; memoire "15 secondes après 100 captures" 50; repos "après 100 captures" 30 0.1 1
 screencapture -x "$sortie/legerete-repos.png"
 
 # Le pointeur posé sur la capsule fait tourner la boucle qui suit le bouton +.
-build/souris approcher; sleep 3; repos "pointeur posé sur la capsule" 10
+build/souris approcher; sleep 3; repos "pointeur posé sur la capsule" 10 1
 build/souris eloigner; sleep 3
-build/souris clic; sleep 12; memoire "plateau ouvert sur 100 captures"
+build/souris clic; sleep 12; memoire "plateau ouvert sur 100 captures" 75
 screencapture -x "$sortie/legerete-plateau.png"
-build/souris clic; sleep 8; memoire "plateau fermé"
+build/souris clic; sleep 8; memoire "plateau fermé" 75
+[ -z "$depasse" ] || echouer "Un seuil est dépassé"
+echo "Tous les seuils sont respectés"

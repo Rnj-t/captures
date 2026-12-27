@@ -1,7 +1,8 @@
 // Mesure l'app sans agir sur elle : mémoire, processeur, et délai entre la fin du tracé et la carte.
-// Usage : mesure memoire <numéro de l'app>
-//         mesure repos <numéro de l'app> <secondes>
-//         mesure delais <numéro de l'app> <nombre de captures> <secondes au plus> [fichier]
+// Usage : mesure memoire <numéro de l'app> [Mo au plus]
+//         mesure repos <numéro de l'app> <secondes> [% d'un cœur au plus] [réveils par seconde au plus]
+//         mesure delais <numéro de l'app> <nombre de captures> <secondes au plus> <fichier> [médiane au plus] [délai au plus], en ms
+// Un seuil dépassé est signalé, avec le code 3.
 // Dès que ce fichier existe, les délais déjà relevés sont affichés sans attendre les captures manquantes.
 import AppKit
 
@@ -42,11 +43,23 @@ func fenetres() -> [Int: CGSize] {
     return resultat
 }
 
+var depasse = false
+/// Compare une valeur au seuil donné à ce rang, s'il y en a un.
+func controler(_ nom: String, _ valeur: Double, _ rang: Int) {
+    guard options.count > rang else { return }
+    guard let seuil = Double(options[rang]) else { arreter("Seuil illisible : \(options[rang])") }
+    guard valeur > seuil else { return }
+    depasse = true
+    print("SEUIL DÉPASSÉ, \(nom) : \(options[rang]) au plus")
+}
+
 func nombre(_ valeur: Double, _ decimales: Int = 0) -> String { String(format: "%.\(decimales)f", valeur) }
 
 switch options[1] {
 case "memoire":
-    print(nombre(Releve(app).memoire))
+    let memoire = Releve(app).memoire
+    print("\(nombre(memoire)) Mo")
+    controler("mémoire en Mo", memoire, 3)
 case "repos":
     guard options.count > 3, let duree = Double(options[3]), duree > 0 else { arreter("Durée absente") }
     let debut = Releve(app), heure = ContinuousClock.now
@@ -55,6 +68,8 @@ case "repos":
     let calcul = fin.calcul - debut.calcul
     print("\(nombre(calcul, 1)) ms de calcul en \(nombre(ecoule)) s, soit \(nombre(calcul / ecoule / 10, 3)) % d'un cœur ; "
         + "\(nombre(Double(fin.reveils - debut.reveils) / ecoule, 1)) réveil(s) par seconde")
+    controler("processeur en %", calcul / ecoule / 10, 4)
+    controler("réveils par seconde", Double(fin.reveils - debut.reveils) / ecoule, 5)
 case "delais":
     guard options.count > 4, let voulues = Int(options[3]), let duree = Double(options[4]) else { arreter("Nombre ou durée absents") }
     let limite = ContinuousClock.now + .seconds(duree)
@@ -81,5 +96,8 @@ case "delais":
     let ordre = delais.sorted()
     func rang(_ part: Double) -> String { nombre(ordre[min(ordre.count - 1, Int(Double(ordre.count) * part))]) }
     print("\(delais.count) mesure(s) : médiane \(rang(0.5)) ms, 95 % sous \(rang(0.95)) ms, la plus longue \(nombre(ordre.last!)) ms")
+    controler("délai médian en ms", ordre[ordre.count / 2], 6)
+    controler("délai le plus long en ms", ordre.last!, 7)
 default: arreter("Mesure inconnue : \(options[1])")
 }
+exit(depasse ? 3 : 0)

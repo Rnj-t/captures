@@ -52,6 +52,7 @@ Décisions prises le 25 décembre 2026.
 | Annonce d’une mise à jour | Une seule fois par version, près de la capsule, pendant 10 secondes ; retenue sous le pointeur, puis 3 secondes après son départ. Ensuite, un point bleu reste sur le bouton des réglages | MAC-25 |
 | Mise à jour en échec | L’app dit ce qui a échoué et propose de réessayer. Si la nouvelle version ne démarre pas, l’ancienne revient et l’app le dit | MAC-25 |
 | Quitter | Clic droit sur la capsule, ou depuis les réglages. Une capture en cours d’enregistrement est terminée avant la fermeture | MAC-24 |
+| Légèreté | Seuils, vérifiés par 100 captures sur une machine de GitHub : 30 Mo au repos, 50 Mo après 100 captures, 75 Mo plateau ouvert ; au repos, 0,1 % d’un cœur et 1 réveil par seconde ; 1 % d’un cœur quand le pointeur reste sur la capsule ; entre la fin du tracé et la carte, 200 ms en valeur médiane et 1 seconde au plus. Décidé le 27 décembre 2026, à confirmer par une mesure sur un vrai Mac | MAC-23 |
 | Glisser une sélection | Glisser une capture cochée emporte toute la sélection ; une capture non cochée part seule. Échap annule le glisser et garde la sélection | MAC-9 |
 | Désinstallation | Complète, vérifiée élément par élément | MAC-21, MAC-22 |
 | Captures à la désinstallation | Seules celles que l’app a enregistrées, reconnues à leur nom, vont à la corbeille. Une image ajoutée ou renommée à la main reste en place | MAC-21 |
@@ -70,7 +71,7 @@ Ces points peuvent changer la conception. Ils passent en premier.
 
 1. **Le verre reste-t-il net quand l'app n'a pas le focus ?** Oui, validé sur un MacBook sous macOS 27.3 le 25 décembre 2026 (MAC-1).
 2. **Une image reçue par AirDrop est-elle reconnaissable ?** Oui, vérifié le 26 décembre 2026, en HEIC et en PNG : `com.apple.quarantine` cite `sharingd`. Quatre images envoyées ensemble portent la même heure, à la seconde près. L'expéditeur n'y figure pas (MAC-2).
-3. **Combien de mémoire l'app utilise-t-elle ?** Les seuils seront fixés à partir des mesures (MAC-23).
+3. **Combien de mémoire l'app utilise-t-elle sur un vrai Mac ?** Les seuils viennent d'une machine de GitHub, au petit écran non Retina (MAC-23).
 4. **À quelle fréquence macOS redemande-t-il l'autorisation d'écran ?** Depuis macOS 15, ce peut être [chaque mois](https://tidbits.com/2024/08/19/apple-reduces-excessive-sequoia-permission-requests-shifts-to-monthly/) (MAC-5).
 
 ## Limites connues
