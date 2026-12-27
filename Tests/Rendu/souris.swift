@@ -53,6 +53,8 @@ switch options[1] {
 case "bouton": // Sans capture, le bouton est plus près du bord.
     envoyer(.mouseMoved, pastille); usleep(900_000)
     cliquer(point(zone.maxX - (options.last == "vide" ? 114 : 200), zone.minY + 48)); exit(0)
+case "quitter": // Demande à l'app de se fermer, comme « Quitter Captures ». Un simple « kill » la couperait net.
+    exit(NSRunningApplication(processIdentifier: pid_t(options[2])!)?.terminate() == true ? 0 : 1)
 case "survoler-plus": // S'arrête sur le bouton +, le temps que ses options s'ouvrent. « hautGauche » : capsule dans ce coin.
     let oppose = options.last == "hautGauche"
     let plus = oppose ? point(zone.minX + 200, zone.maxY - 48) : point(zone.maxX - 200, zone.minY + 48)

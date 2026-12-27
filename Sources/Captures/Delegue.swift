@@ -25,8 +25,8 @@ final class Delegue: NSObject, NSApplicationDelegate {
                     copiee = true
                 } catch { journaliser("copie automatique", error) }
             }
-            // Une nouvelle visée a déjà commencé : la carte gênerait.
-            guard !capture.enVisee else { return }
+            // Une nouvelle visée a déjà commencé, ou l'app se ferme : la carte gênerait.
+            guard !capture.enVisee, !capture.seFerme else { return }
             capsule?.annoncer(url, copiee: copiee)
         }
     )
@@ -88,6 +88,11 @@ final class Delegue: NSObject, NSApplicationDelegate {
         Task { await reception.demarrer() }
         premierLancement.ouvrir(dejaUtilisee: autorisation.dejaExpliquee)
         miseAJour.demarrer()
+    }
+
+    /// Une capture en cours d'enregistrement est terminée avant la fermeture.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        capture.finirAvant { sender.reply(toApplicationShouldTerminate: true) } ? .terminateLater : .terminateNow
     }
 
     private func capturer(_ type: TypeCapture) {
