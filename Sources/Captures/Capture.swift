@@ -40,7 +40,7 @@ final class Capture {
     /// Le bouton et le raccourci lancent la visée ; un second appui l'abandonne.
     func capturer(_ type: TypeCapture) {
         if visee.estActive { return visee.abandonner() }
-        autorisation.verifier()
+        autorisation.verifier(annoncer: false)
         guard autorisation.accordee else { return expliquer() }
         let mode: Visee.Mode
         switch type {
@@ -81,6 +81,7 @@ final class Capture {
                 await enregistree(try await Self.capturer(source, vers: dossier()))
             } catch let erreur as SCStreamError where erreur.code == .userDeclined {
                 Journal.ecrire("capture : accès à l'écran refusé")
+                autorisation.refuser()
                 expliquer()
             } catch {
                 Journal.ecrire("capture : \(error.localizedDescription)")

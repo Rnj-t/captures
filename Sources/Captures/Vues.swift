@@ -49,8 +49,10 @@ struct CapsuleVue: View {
                         .frame(width: coteBouton, height: coteBouton)
                         .contentShape(.circle)
                 }
-                .help(autorisation.accordee ? "Zone personnalisée (\(Preferences.partagees.raccourci.texte))" : "Autoriser la capture d'écran")
-                .accessibilityLabel(autorisation.accordee ? "Nouvelle capture" : "Nouvelle capture, à autoriser")
+                .help(autorisation.accordee ? "Zone personnalisée (\(Preferences.partagees.raccourci.texte))"
+                    : autorisation.estCoupee ? "Rétablir l'accès à l'écran" : "Autoriser la capture d'écran")
+                .accessibilityLabel(autorisation.accordee ? "Nouvelle capture"
+                    : autorisation.estCoupee ? "Nouvelle capture, accès à rétablir" : "Nouvelle capture, à autoriser")
                 .accessibilityActions {
                     if autorisation.accordee {
                         Button("Capturer l'écran", action: capturerEcran)
