@@ -43,6 +43,7 @@ Un clic droit sur la capsule permet de quitter.
 
 - [Décisions de conception](docs/decisions.md)
 - [Architecture](docs/architecture.md)
+- [Film de présentation](film/README.md)
 - [Règles de travail](CLAUDE.md)
 
 ## Inspiration

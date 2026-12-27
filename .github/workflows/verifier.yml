@@ -3,8 +3,8 @@ name: Vérifier
 on:
   push:
     branches: [main, "claude/**"]
-    # La documentation ne change pas l'app : inutile de publier une version.
-    paths-ignore: ["**.md"]
+    # La documentation et le film ne changent pas l'app : inutile de publier une version.
+    paths-ignore: ["**.md", "film/**"]
   pull_request:
   workflow_dispatch:
 

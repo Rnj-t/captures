@@ -62,6 +62,7 @@ Décisions prises le 25 décembre 2026.
 | Repère rouge d’autorisation | Reste visible sur la capsule réduite, puis passe sur le bouton de capture au réveil | MAC-28 |
 | Signature | Locale, sans compte Apple Developer payant | MAC-20 |
 | Fenêtre d’installation | Celle du Finder, avec un fond dessiné : une seule taille d’icône, sans verre. Elle explique comment autoriser la première ouverture | MAC-20 |
+| Film de présentation | Plan-séquence de 45 s, 16:9 : une seule caméra, sans coupe, passe du raccourci à la zone, la capsule, Fenêtre ou Écran, la recherche, la copie du texte, le glisser, puis l’iPhone. Interface dessinée et images fictives. Sources dans `film/` | MAC-94 |
 
 ## À vérifier sur un vrai Mac
 

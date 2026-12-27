@@ -1,0 +1,25 @@
+{
+  "name": "captures-film",
+  "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "Film de présentation de Captures (MAC-94)",
+  "scripts": {
+    "studio": "remotion studio",
+    "sons": "node outils/bruitages.mjs && python3 outils/sons.py",
+    "verifier": "tsc",
+    "rendu": "remotion render src/index.ts Captures out/captures-film.mp4"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "6.0.0",
+    "@remotion/cli": "4.0.551",
+    "motion": "15.0.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.551"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "typescript": "5.9.3"
+  }
+}

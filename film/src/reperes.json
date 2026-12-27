@@ -1,0 +1,12 @@
+{
+  "touche1": 1.5, "touche2": 1.78, "touche3": 2.06,
+  "traceDebut": 4.7, "traceFin": 6.5,
+  "carte": 9.2, "capsule1": 13.0,
+  "ecran": 14.95, "fenetre": 15.1,
+  "ouvrir": 19.5, "champ": 20.7,
+  "lettres": [21.2, 21.42, 21.6, 21.84, 22.06], "trouvee": 22.5,
+  "apercu": 25.6, "total": 28.0, "copier": 29.7, "rangee": 31.3,
+  "saisir": 32.5, "depose": 34.3,
+  "telephone": 36.0, "envoi": 37.5, "recue": 38.5, "capsule2": 40.3,
+  "logo": 41.0, "accord": 41.75
+}
